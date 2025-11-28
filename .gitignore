@@ -1,0 +1,24 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+
+# --- Virtual envs ---
+.venv/
+venv/
+env/
+
+# --- Env-файлы с секретами ---
+.env
+
+# --- Логи ---
+*.log
+
+# --- IDE / редакторы ---
+.vscode/
+.idea/
+
+# --- ОС ---
+.DS_Store
+Thumbs.db
