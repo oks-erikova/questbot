@@ -74,19 +74,22 @@ class PointsService:
         if user_point and user_point["user_point_state"] == S.USER_POINT_PENDING_APPROVE:            
             return {"type": "pending_approve ", "text": "Ожидайте подтверждения модератором"}
         
+        # если была проставя точка, которую взяли и активировали
         if user_point and user_point["user_point_state"] == S.USER_POINT_ACTIVATED and point_type == PT.POINT_TYPE_SIMPLE:      
+            # проставим, что она выполнена
             await self.users_points_service.update(user, point, current_game_id)
             # отдадим ответ 
             return {"type": "ok", "text": point["success_text"] or "Точка засчитана!"}
         
+        # если это точка тест, задание или фото и она активирована
         if (user_point 
             and user_point["user_point_state"] == S.USER_POINT_ACTIVATED 
             and point_type in (PT.POINT_TYPE_TEST, PT.POINT_TYPE_TASK, PT.POINT_TYPE_PHOTO)
         ):
-            return {"type": "show_menu", "text": point["success_text"] or "Точка засчитана!"}
-        
-
-       
+            # вернем инфо об этом, чтобы дальше выдать предложение о прохождении задания
+            return {"type": point_type , 
+                    "text": point["success_text"] or "Точка засчитана!"}
+              
 
         return {"type": "error", "text": "Неизвестный тип точки."}
 

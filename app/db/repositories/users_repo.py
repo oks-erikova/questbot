@@ -5,10 +5,11 @@ from asyncpg.exceptions import UniqueViolationError
 from asyncpg import Record
 from app.db.connection import get_db_pool
 
-
+# запросы по пользователю и его состоянию в рамках игры
+# таблички user И user_games
 class UsersRepo:
 
-    # получить пользователя из БД по tg id
+    # получить пользователя со всеми данными по tg id
     async def get_user(self, user_id: int) -> Optional[Record]:
         pool = get_db_pool()
         return await pool.fetchrow(
@@ -21,7 +22,9 @@ class UsersRepo:
                 ug.user_state,
                 ug.state_point_id,
                 ug.state_expires_at,
-                ug.fail_attempts                
+                ug.fail_attempts,
+                ug.solved_points,
+                ug.total_score                
             FROM users u
             LEFT JOIN user_games ug
                 ON ug.user_id = u.user_id
@@ -42,18 +45,18 @@ class UsersRepo:
             ON CONFLICT (user_id) DO NOTHING
             """,
             user_id, tg_username, user_id
-            )
-                   
+            )                   
 
     # обновить никнейм юзера    
-    async def update_nickname(self, user_id: int, nickname: str)-> bool:
+    async def update_user_nickname(self, user_id: int, nickname: str)-> bool:
         pool = get_db_pool()
         # попробуем сменить ник и отловим ошибку, если она будет 
         try:
             await pool.execute(
             """
             UPDATE users
-            SET user_nickname=$2, updated_at=now()
+            SET user_nickname=$2, 
+            updated_at=now()
             WHERE user_id=$1
             """,
             user_id, nickname
@@ -61,32 +64,15 @@ class UsersRepo:
         except UniqueViolationError:
             return False  # если не получилось. вернем фолс
         # если получилось. вернем тру
-        return True
+        return True    
 
-    # установить статус юзера
-    async def set_state(self, user_id: int, state: str,
-                        point_id: Optional[int] = None,
-                        expires_at: Optional[datetime] = None):
-        pool = get_db_pool()
-        await pool.execute(
-            """
-            UPDATE users
-            SET user_state=$2,
-                state_point_id=$3,
-                state_expires_at=$4,
-                updated_at=now()
-            WHERE user_id=$1
-            """,
-            user_id, state, point_id, expires_at
-        )
-
-    # изменить состояние пользоваля в рамках игры
-    async def upsert_state(
+    # изменить статус пользоваля в рамках игры
+    async def upsert_user_game(
         self,
         user_id: int,
         game_id: int,
-        user_state: str,
-        fail_attempt: int | None,
+        user_state: str | None = None,
+        fail_attempt: int | None = None,
         state_point_id: int | None = None,
         state_expires_at: datetime | None = None,        
     ) -> None:
@@ -95,18 +81,17 @@ class UsersRepo:
             """
             INSERT INTO user_games (
                 user_id,
-                game_id,
-                user_state,
+                game_id,                  
+                fail_attempt,
                 state_point_id,
-                state_expires_at,
-                fail_attempt
+                state_expires_at                
             )
-            VALUES ($1, $2, $3, $4, $5, $6)
+            VALUES ($1, $2, $4, $5, $6)
             ON CONFLICT (user_id, game_id) DO UPDATE
-            SET user_state       = EXCLUDED.user_state,
+            SET user_state       = COALESCE($3, user_games.user_state),
+                fail_attempt = COALESCE(EXCLUDED.fail_attempt, user_games.fail_attempt),
                 state_point_id   = EXCLUDED.state_point_id,
-                state_expires_at = EXCLUDED.state_expires_at,
-                fail_attempt = EXCLUDED.fail_attempt,
+                state_expires_at = EXCLUDED.state_expires_at,                
                 updated_at       = now()
             """,
             user_id,

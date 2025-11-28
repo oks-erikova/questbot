@@ -1,5 +1,6 @@
 from aiogram import Router, F
 from aiogram.types import Message
+from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from app.services.users import UsersService
 from app.services.points import PointsService
@@ -50,7 +51,21 @@ async def any_text(message: Message, db_user, current_game_id: int):
     if state == S.USER_FREE:
         result = await points_service.handle_code_free(db_user, message.text, current_game_id)
         #проверим результат, если там надо показать окошко с кнопками, то показываем его
-        await message.answer(result["text"])
+        await message.answer(result["text"],result["point_type"] )
+        # если вернули , что там активная точка задание, тест или фото, то показываем инлайн кнопки 
+        # с предложением сыграть в игру
+
+        kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+            [
+                InlineKeyboardButton(
+                text="Ответить",
+                callback_data=f"answer:{point_type}"
+            )
+        ]   
+            ]
+        )
+        await message.answer("Выбери:", reply_markup=kb)
         return
 
     # если статус = ждет ответа на тест, то вообще выходим, так как там тип другой у ответа

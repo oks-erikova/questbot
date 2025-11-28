@@ -7,11 +7,12 @@ class States(StrEnum):
     USER_WAITING_TEST_ANSWER = "waiting_test_answer"
     USER_WAITING_PHOTO = "waiting_photo"
     USER_BLOCKED = "blocked"
+    
     GAME_ACTIVE = "active"
     GAME_PLANNED = "planned"
-    GAME_ENDED = "ENDED"
-    USER_POINT_ACTIVATED = "activated"
-    USER_POINT_WAITING = "waiting"
+    GAME_ENDED = "ended"
+    
+    USER_POINT_ACTIVATED = "activated"    
     USER_POINT_SOLVED = "solved"
     USER_POINT_FAILED = "failed"
     USER_POINT_PENDING_APPROVE = "pending_approve"
