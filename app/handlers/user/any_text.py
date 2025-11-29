@@ -3,13 +3,13 @@ from aiogram.types import Message
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from app.services.users import UsersService
-from app.services.points import PointsService
+from app.services.game_logic import GameLogicService
 from app.constants.states import States as S
 from app.services.game import GameService
 
 router = Router()
 users_service = UsersService()
-points_service = PointsService()
+game_logic_service = GameLogicService()
 game_service = GameService()
 
 #ввод любого текста в чат
@@ -43,29 +43,29 @@ async def any_text(message: Message, db_user, current_game_id: int):
 
     # если статус - ждем ответ, это или текстовый ответ на задание или кодовое слово    
     if state == S.USER_WAITING_SIMPLE_ANSWER:
-        result = await points_service.handle_answer(db_user, message.text, current_game_id )
+        result = await game_logic_service.handle_answer(db_user, message.text, current_game_id )
         await message.answer(result["text"])
         return
 
     # если статус - свободен, то тогда воспринимаем, это как новый код
     if state == S.USER_FREE:
-        result = await points_service.handle_code_free(db_user, message.text, current_game_id)
+        result = await game_logic_service.handle_code_free(db_user, message.text, current_game_id)
         #проверим результат, если там надо показать окошко с кнопками, то показываем его
         await message.answer(result["text"],result["point_type"] )
         # если вернули , что там активная точка задание, тест или фото, то показываем инлайн кнопки 
         # с предложением сыграть в игру
 
-        kb = InlineKeyboardMarkup(
-            inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                text="Ответить",
-                callback_data=f"answer:{point_type}"
-            )
-        ]   
-            ]
-        )
-        await message.answer("Выбери:", reply_markup=kb)
+       # kb = InlineKeyboardMarkup(
+       #     inline_keyboard=[
+       #     [
+       #         InlineKeyboardButton(
+       #         text="Ответить",
+       #         callback_data=f"answer:{point_type}"
+       #     )
+       # ]   
+       #     ]
+       # )
+       # await message.answer("Выбери:", reply_markup=kb)
         return
 
     # если статус = ждет ответа на тест, то вообще выходим, так как там тип другой у ответа

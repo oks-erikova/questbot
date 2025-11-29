@@ -27,31 +27,33 @@ class UserContextMiddleware(BaseMiddleware):
             return await handler(event, data)
 
         # получаем или создаем пользователя в БД
-        user, is_new, is_nickname_set = await users_service.get_or_create_user(tg_user)
+        user = await users_service.get_or_create_user(tg_user)        
 
         # проверяем, если он заблочен, то выходим совсем
-        if user["user_state"] == S.USER_BLOCKED:
+        if user.user_state == S.USER_BLOCKED:
             if isinstance(event, Message):
                 await event.answer("Вы заблокированы, обратитесь к администратору.")
             return  # не идём в хендлеры
 
-        # проверяем, не надо ли ему сбросить статус ожидания 
-        expired = await users_service.reset_if_expired(user)
-        if expired and isinstance(event, Message):
-            await event.answer("Время ожидания ответа истекло, продолжайте игру")
-        
         # тут будет логика для выбора игры, если текущая игра не установлена
         # пока берем дефолтную игру из настроек 
-        current_game_id = user["current_game_id"]
+        current_game_id = user.current_game_id
         if current_game_id is None:
             current_game_id = settings.default_game_id
         
-        # обновим юзера после возможного сброса
-        user = await users_service.get_or_create_user(user["user_id"])
+        # если новый, создадим ему активную игру         
+        if user.is_new:
+            await users_service.clear_state(user.user_id, current_game_id)
+        # а если не новый, то проверим. не надо ли сбросить ему экспайред
+        else:
+            # проверяем, не надо ли ему сбросить статус ожидания 
+            expired = await users_service.reset_if_expired(user)
+            if expired and isinstance(event, Message):
+                await event.answer("Время ожидания ответа истекло, продолжайте игру")
+        
+        # обновим юзера еще раз, чтобы применить все настройки
+        user = await users_service.get_or_create_user(user.user_id)
 
         # переходим в хендлеры, передаем туда данные 
-        data["db_user"] = user
-        data["is_new_user"] = is_new   
-        data["is_nickname_set"] = is_nickname_set
-        data["current_game_id"] = current_game_id        
+        data["user"] = user         
         return await handler(event, data)

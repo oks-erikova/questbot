@@ -44,7 +44,7 @@ class UsersRepo:
             VALUES ($1, $2, $3)
             ON CONFLICT (user_id) DO NOTHING
             """,
-            user_id, tg_username, user_id
+            user_id, tg_username, f"id{user_id}"
             )                   
 
     # обновить никнейм юзера    
@@ -70,11 +70,11 @@ class UsersRepo:
     async def upsert_user_game(
         self,
         user_id: int,
-        game_id: int,
+        game_id: int ,
         user_state: str | None = None,
         fail_attempt: int | None = None,
         state_point_id: int | None = None,
-        state_expires_at: datetime | None = None,        
+        state_expires_at: datetime | None = None        
     ) -> None:
         pool = get_db_pool()
         await pool.execute(
@@ -89,7 +89,10 @@ class UsersRepo:
             VALUES ($1, $2, $4, $5, $6)
             ON CONFLICT (user_id, game_id) DO UPDATE
             SET user_state       = COALESCE($3, user_games.user_state),
-                fail_attempt = COALESCE(EXCLUDED.fail_attempt, user_games.fail_attempt),
+                fail_attempt = CASE
+                    WHEN EXCLUDED.fail_attempt IS NULL THEN user_games.fail_attempt
+                    ELSE user_games.fail_attempt + EXCLUDED.fail_attempt
+                END,                
                 state_point_id   = EXCLUDED.state_point_id,
                 state_expires_at = EXCLUDED.state_expires_at,                
                 updated_at       = now()

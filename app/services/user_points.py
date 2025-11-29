@@ -1,31 +1,48 @@
+from typing import Optional
+from asyncpg import Record
+
 from app.db.repositories.user_points_repo import UserPointsRepo
 
-from app.constants.points_types import PointsTypes as PT
-
+# сервис работы с юзер-поинтами: 
+# получить, создать, обновить юзер поинт
 class UserPointsService:
     def __init__(self):
         self.repo = UserPointsRepo()
+    
+    # получим или создадим, если еще нет
+    async def get_or_create_user_point(self, user_id: int, point_id: int, game_id:int, 
+                                       point_score_take: int, max_attempts:int)-> tuple[Record, bool]:
+        
+        user_point = await self.get_user_point(user_id, point_id, game_id)
+        if user_point:
+            return user_point, True
+        
+        await self.create_user_point(user_id, point_id, game_id,point_score_take, max_attempts )
+        user_point = await self.get_user_point(user_id, point_id, game_id)
+        return user_point, False
 
-    # получим или создадим новую 
-    async def get_or_create_user_points(self, user_id: int, point_id: int,
-                                   state: str, point_score:int,  attempts_left: int, game_id: int):
-        return await self.repo.create_if_not_exists(user_id, point_id)
 
     # получим данные по юзер поинтс       
-    async def get(self, user_id: int, point_id: int):
-        return await self.repo.get(user_id, point_id)
+    async def get_user_point(self, user_id: int, point_id: int, game_id:int)-> Optional[Record]:
+        return await self.repo.get_user_point(user_id, point_id, game_id)
     
-    # создадим запись 
-    async def create(self, user_id: int, point_id: int,
-                                   state: str, point_score:int,  attempts_left: int, game_id: int):
-        return await self.repo.create_if_not_exists(user_id, point_id)
-    
-if not user_point:
-            await self.users_points_service.create(
-            user_id, point_id, S.USER_POINT_ACTIVATED, point["score_take"], point["max_attempts"], current_game_id)
+    # создадим запись по юзер поинтс
+    async def create_user_point(self, user_id: int, point_id: int, game_id: int, point_score_take: int, max_attempts:int):
+        await self.repo.create_user_point(user_id, point_id, game_id, point_score_take, max_attempts)
 
-
-    # обновим запись
-    async def update(self, user_id: int, point_id: int,
-                                   state: str, point_score:int,  attempts_left: int, game_id: int):
-        return await self.repo.update(user_id, point_id)
+    # обновим юзер поинт статус и баллы
+    async def update_user_point_state(self, user_id: int, point_id: int, game_id: int,
+                                   state: str, point_score:int):
+        await self.repo.upsert_user_point( user_id = user_id, 
+                                          point_id = point_id, 
+                                          game_id = game_id,
+                                          state = state,
+                                          point_score = point_score) 
+        
+    # обновим юзер поинт - количество попыток
+    async def update_user_point_attempts_left(self, user_id: int, point_id: int, game_id: int,
+                                   attempts_left: int):
+        await self.repo.upsert_user_point( user_id = user_id, 
+                                          point_id = point_id, 
+                                          game_id = game_id,
+                                          attempts_left = attempts_left) 
