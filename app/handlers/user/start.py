@@ -8,14 +8,21 @@ from app.constants.game_settings_keys import GameSettingKey as K
 from app.constants.images_url import WELCOME_IMAGE_URL
 from app.models.user_model import UserModel
 
+from loguru import logger
+
 router = Router()
 
 game_service = GameService()
 users_service = UsersService()
 
+
 @router.message(CommandStart())
 async def cmd_start(message: Message, user: UserModel):
     
+    logger.info("Новый пользователь")
+    logger.info(user.is_new)
+    logger.info(user.user_nickname)
+
     # если новый чел, то приветствие для нового
     if user.is_new:        
         # получим текст для нового юзера

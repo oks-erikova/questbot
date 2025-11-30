@@ -66,13 +66,32 @@ class UsersRepo:
         # если получилось. вернем тру
         return True    
 
+    # обновить текущую игру     
+    async def update_user_current_game(self, user_id: int, game_id: int)-> bool:
+        pool = get_db_pool()
+        # попробуем сменить игру и отловим ошибку, если она будет 
+        try:
+            await pool.execute(
+            """
+            UPDATE users
+            SET current_game_id=$2, 
+            updated_at=now()
+            WHERE user_id=$1
+            """,
+            user_id, game_id
+            )
+        except UniqueViolationError:
+            return False  # если не получилось. вернем фолс
+        # если получилось. вернем тру
+        return True    
+
     # изменить статус пользоваля в рамках игры
     async def upsert_user_game(
         self,
         user_id: int,
         game_id: int ,
         user_state: str | None = None,
-        fail_attempt: int | None = None,
+        fail_attempt: int | None = 0,
         state_point_id: int | None = None,
         state_expires_at: datetime | None = None        
     ) -> None:
@@ -81,18 +100,14 @@ class UsersRepo:
             """
             INSERT INTO user_games (
                 user_id,
-                game_id,                  
-                fail_attempt,
+                game_id,                                  
                 state_point_id,
                 state_expires_at                
             )
-            VALUES ($1, $2, $4, $5, $6)
+            VALUES ($1, $2, $5, $6)
             ON CONFLICT (user_id, game_id) DO UPDATE
             SET user_state       = COALESCE($3, user_games.user_state),
-                fail_attempt = CASE
-                    WHEN EXCLUDED.fail_attempt IS NULL THEN user_games.fail_attempt
-                    ELSE user_games.fail_attempt + EXCLUDED.fail_attempt
-                END,                
+                fail_attempts = user_games.fail_attempts + $4,                
                 state_point_id   = EXCLUDED.state_point_id,
                 state_expires_at = EXCLUDED.state_expires_at,                
                 updated_at       = now()

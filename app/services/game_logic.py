@@ -22,17 +22,16 @@ class GameLogicService:
     #       point_id       id поинта 
     #       text текст, который показываем пользователю
 
-    async def handle_code_free(self, user_id, text: str, current_game_id: int):
-
-        code = text.strip()        
+    async def handle_code_free(self, user_id, code: str, current_game_id: int):
 
         # сначала проверим, есть ли точчка с таким кодом
         point = await self.game_service.get_point(code, current_game_id)
         
         # если точки с таким кодом нет, то фиксируем попытку и выходим 
         if not point:
-            await self.submission_service.add_submission(user_id, None, PT.POINT_TYPE_TEXT, 
-                                                         code, current_game_id, False)
+            print ("неверный код пишу саб")
+            await self.submission_service.add_submission(user_id, None, PT.SUBMISSION_TYPE_TEXT, 
+                                                         code, current_game_id)
             await self.users_service.add_fail_attempt(user_id, current_game_id)            
             return {"type": "not_found", 
                     "point_id": None,                     
@@ -54,8 +53,8 @@ class GameLogicService:
 
 
         # добавим в сабмишн попытку
-        await self.submission_service.add_submission(user_id, point_id, PT.POINT_TYPE_TEXT, 
-                                                         code, current_game_id, True)
+        await self.submission_service.add_submission(user_id, point_id, PT.SUBMISSION_TYPE_TEXT, 
+                                                         code, current_game_id)
 
         # если каким-то чудом ввели код от точки кодового слова, выходим
         if point_type == PT.POINT_TYPE_CODEWORD:

@@ -77,12 +77,20 @@ class UsersService:
             is_nickname_set = is_nickname_set
         )
 
+    # сменить текущую игру пользователя
+    async def change_current_game(self, user_id: int, game_id: int) -> bool:
+        return await self.repo.update_user_current_game(user_id, game_id) 
+    
     # сменить ник юзера
     async def change_nickname(self, user_id: int, new_nickname: str) -> bool:
         return await self.repo.update_user_nickname(user_id, new_nickname)        
 
+
+
     # метод для установки статуса ожидания никнейма
     async def set_waiting_nickname(self, user_id: int, game_id: int, ttl_minutes: int = 5):
+        # надо получить дату из игры, но пока ставим фикс
+        ttl_minutes = 2
         # подсчитаем дату 
         expires = datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes) 
         await self.repo.upsert_user_game(
@@ -109,7 +117,7 @@ class UsersService:
         )
 
     # метод проверяет. не надо ли сбросить статус ожидания и сбрасывает если надо
-    async def reset_if_expired(self, user: UserModel, game_id: int) -> bool:
+    async def reset_if_expired(self, user: UserModel) -> bool:
         #получим, что сейчас у него
         state_expires_at =  user.state_expires_at
         # если юзер не свободен и у него уже настало время сброса, то сбрасываем
@@ -117,7 +125,7 @@ class UsersService:
             and state_expires_at < datetime.now(timezone.utc)
             and user.user_state != S.USER_FREE
         ):
-            await self.clear_state(user.user_state, game_id = game_id)
+            await self.clear_state(user.user_id, game_id = user.current_game_id)
             return True #если сбросили, ДА
         return False  #если не надо сбрасывать, НЕТ
   

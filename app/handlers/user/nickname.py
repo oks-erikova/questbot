@@ -4,24 +4,23 @@ from aiogram.types import Message
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
 from app.services.users import UsersService
-
+from app.models.user_model import UserModel
 
 router = Router()
-
 users_service = UsersService()
 
 #обработка команды /changenickname
 @router.message(Command("changenickname"))
-async def cmd_change_nick(message: Message, db_user):
+async def cmd_change_nick(message: Message, user: UserModel):
     await message.answer(
-        f"Твой текущий ник: {db_user['user_nickname']}\n"
+        f"Твой текущий ник: {user.user_nickname}\n"
         f"Чтобы поменять — введи команду /setnickname"
     )
 
 #обработка команды /setnickname
 @router.message(Command("setnickname"))
-async def cmd_set_nick(message: Message, db_user, current_game_id: int):
-    await users_service.set_waiting_nickname(message.from_user.id, ttl_minutes=5)
+async def cmd_set_nick(message: Message, user: UserModel):
+    await users_service.set_waiting_nickname(user.user_id,user.current_game_id)
     #создадим кнопку
     cancel_kb = InlineKeyboardMarkup(
         inline_keyboard=[
@@ -34,9 +33,9 @@ async def cmd_set_nick(message: Message, db_user, current_game_id: int):
     )
     #выдадим ответ
     await message.answer(
-        "Введи новый ник. У тебя 5 минут 🙂",
+        "Введи новый ник 🙂",
         reply_markup=cancel_kb,
     )
 
-    #wait message.answer("Введи новый ник. У тебя 5 минут 🙂")
+    
 

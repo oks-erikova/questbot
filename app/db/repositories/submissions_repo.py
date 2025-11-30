@@ -12,7 +12,7 @@ class SubmissionsRepo:
         await pool.execute(
             """
             INSERT INTO submissions(user_id, point_id, game_id, submission_type, submission_content)
-            VALUES ($1, $2, '$3, $4, $5)
+            VALUES ($1, $2, $3, $4, $5)
             """,
             user_id, point_id, game_id, submission_type, submission_content
         )

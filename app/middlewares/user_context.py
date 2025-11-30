@@ -37,12 +37,16 @@ class UserContextMiddleware(BaseMiddleware):
 
         # тут будет логика для выбора игры, если текущая игра не установлена
         # пока берем дефолтную игру из настроек 
-        current_game_id = user.current_game_id
-        if current_game_id is None:
+        if not user.current_game_id:
             current_game_id = settings.default_game_id
-        
+            is_game_set = await users_service.change_current_game(user.user_id, current_game_id)
+            if not is_game_set:
+                await event.answer("Произошла ошибка при установке игры. Обратитесь к администратору. ")
+                return
+            
         # если новый, создадим ему активную игру         
-        if user.is_new:
+        is_new = user.is_new
+        if is_new:
             await users_service.clear_state(user.user_id, current_game_id)
         # а если не новый, то проверим. не надо ли сбросить ему экспайред
         else:
@@ -50,9 +54,11 @@ class UserContextMiddleware(BaseMiddleware):
             expired = await users_service.reset_if_expired(user)
             if expired and isinstance(event, Message):
                 await event.answer("Время ожидания ответа истекло, продолжайте игру")
+                return
         
         # обновим юзера еще раз, чтобы применить все настройки
-        user = await users_service.get_or_create_user(user.user_id)
+        user = await users_service.get_or_create_user(tg_user)
+        user.is_new = is_new #так как мы получаем повторно, поэтому надо перепривязать признак нового
 
         # переходим в хендлеры, передаем туда данные 
         data["user"] = user         

@@ -5,15 +5,15 @@ from datetime import datetime
 
 @dataclass
 class UserModel:
-    user_id: int
-    tg_username: Optional[str] = None
-    user_nickname: str
-    current_game_id: Optional[int] = None
-    user_state: str    
-    state_point_id: Optional[int] = None
-    state_expires_at: Optional[datetime] = None
+    user_id: int    
+    user_nickname: str    
+    user_state: str   
     fail_attempts: int
     solved_points: int
     total_score: int
     is_new: bool
     is_nickname_set: bool
+    current_game_id: Optional[int] = None
+    tg_username: Optional[str] = None
+    state_point_id: Optional[int] = None
+    state_expires_at: Optional[datetime] = None
