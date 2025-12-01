@@ -8,6 +8,8 @@ from app.services.game import GameService
 from app.constants.points_types import PointsTypes as PT
 from app.constants.states import States as S
 
+from loguru import logger
+
 # сервис для обработки основной логики игры 
 class GameLogicService:
     def __init__(self):        
@@ -48,9 +50,10 @@ class GameLogicService:
         # данные точки
         point_id = point["point_id"]
         point_type = point["point_type"]
-        point_score_take  = point["point_score_take"]
+        point_score_take  = point["score_take"]
         max_attempts  = point["max_attempts"]
 
+        logger.info(point_type)
 
         # добавим в сабмишн попытку
         await self.submission_service.add_submission(user_id, point_id, PT.SUBMISSION_TYPE_TEXT, 
@@ -93,24 +96,31 @@ class GameLogicService:
                     "point_id": point_id,
                     "text": "Ожидайте подтверждения модератором"}
         
+        logger.info(PT.POINT_TYPE_SIMPLE)
+        logger.info(is_taken)
         # если была проставя точка, которую взяли и активировали, то ее сразу закрываем 
         if not is_taken and point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена
+            logger.info("Это точка симпл")
             await self.users_points_service.update_user_point_state(user_id, point_id, current_game_id,
-                                                                    S.USER_POINT_SOLVED, 0)
+                                                                    S.USER_POINT_SOLVED, 0)            
             # отдадим ответ 
             return {"type": "simple_take", 
                     "point_id": point_id,
-                    "text": point["success_text"] or "Точка засчитана!"}
+                    "text": "Точка засчитана!"}
         
+        logger.info(user_point["user_point_state"])
+        logger.info(S.USER_POINT_ACTIVATED)
+
         # если это точка тест, задание или фото, активирована, то по ней вернем ответ с предложением поиграть
         if (user_point["user_point_state"] == S.USER_POINT_ACTIVATED 
             and point_type in (PT.POINT_TYPE_TEST, PT.POINT_TYPE_TASK, PT.POINT_TYPE_PHOTO)
         ):
+            logger.info("Это точка тест, таск или фото")
             # вернем инфо об этом, чтобы дальше выдать предложение о прохождении задания
             return {"type": "suggest_task", 
                     "point_id": point_id,
-                    "text": point["success_text"] or "Точка засчитана!"}
+                    "text": "Точка задание тест или таск засчитана!"}
               
         return {"type": "error", 
                 "point_id": point_id,

@@ -14,7 +14,7 @@ class UserPointsRepo:
             """
             SELECT * 
             FROM user_points 
-            WHERE user_id=$1 AND point_id=$2 and game_id=$3"
+            WHERE user_id=$1 AND point_id=$2 and game_id=$3
             """,
             user_id, point_id, game_id
         )
@@ -25,7 +25,7 @@ class UserPointsRepo:
         pool = get_db_pool()
         await pool.execute(
             """
-            INSERT INTO user_points(user_id, point_id, game_id, point_score_take, max_attempts)
+            INSERT INTO user_points(user_id, point_id, game_id, user_point_score, attempts_left)
             VALUES ($1, $2, $3, $4, $5)
             ON CONFLICT (user_id, point_id, game_id) DO NOTHING
             """,
@@ -39,7 +39,7 @@ class UserPointsRepo:
         point_id: int,
         game_id: int,
         state: str | None = None,
-        attempts_left: int | None = None,
+        attempts_left: int | None = 0,
         point_score: int | None = None             
     ) -> None:
         pool = get_db_pool()
@@ -50,18 +50,15 @@ class UserPointsRepo:
                 point_id,
                 game_id,                  
                 attempts_left,
-                point_score                             
+                user_point_score                             
             )
             VALUES ($1, $2, $3, $5, $6)
             ON CONFLICT (user_id, point_id, game_id) DO UPDATE
             SET user_point_state = COALESCE($4, user_points.user_point_state),
-                attempts_left = CASE
-                    WHEN EXCLUDED.attempts_left IS NULL THEN user_points.attempts_left
-                    ELSE user_points.attempts_left - EXCLUDED.attempts_left
-                END,    
-                point_score = CASE
-                    WHEN EXCLUDED.point_score IS NULL THEN user_points.point_score
-                    ELSE user_points.point_score + EXCLUDED.point_score
+                attempts_left = user_points.attempts_left - EXCLUDED.attempts_left,
+                user_point_score = CASE
+                    WHEN EXCLUDED.user_point_score IS NULL THEN user_points.user_point_score
+                    ELSE user_points.user_point_score + EXCLUDED.user_point_score
                 END,                                         
                 updated_at       = now()
             """,
