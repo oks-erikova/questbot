@@ -2,6 +2,8 @@ from app.db.repositories.game_repo import GameRepo
 from asyncpg import Record
 from typing import Optional, Any
 
+from app.models.point_model import PointModel
+
 from app.constants.states import States as S
 
 # сервис для всех методов работы с игровыми справочниками: 
@@ -33,6 +35,45 @@ class GameService:
         return text.format(**vars) # подставим мета
     
     # получить данные по игровой точке
-    async def get_point(self, code: str, game_id: int) -> Optional[Record]:                
-        return await self.repo.get_point_bycode(code, game_id)
+    async def get_point(self, code: str, game_id: int) -> Optional[PointModel]:                
+        point = await self.repo.get_point_bycode(code, game_id)
+        if point:
+            return PointModel(
+                    point_id = point['point_id'],
+                    point_code = point['point_code'],
+                    point_type = point['point_type'],
+                    score_take = point['score_take'],
+                    score_solve = point['score_solve'],
+                    max_attempts = point['max_attempts'],
+                    wait_ttl_sec = point['wait_ttl_sec'],
+                    question_text = point['question_text'],
+                    question_image_url = point['question_image_url'],
+                    point_options = point['point_options'],
+                    correct_answer = point['correct_answer'],
+                    confirmation_required = point['confirmation_required'],
+            )
+        else:
+            return None
+        
+    
+    # получить данные по игровой точке по айди
+    async def get_point_by_id(self, point_id: int, game_id: int) -> Optional[PointModel]:                
+        point = await self.repo.get_point_by_id(point_id, game_id)
+        if point:
+            return PointModel(
+                    point_id = point['point_id'],
+                    point_code = point['point_code'],
+                    point_type = point['point_type'],
+                    score_take = point['score_take'],
+                    score_solve = point['score_solve'],
+                    max_attempts = point['max_attempts'],
+                    wait_ttl_sec = point['wait_ttl_sec'],
+                    question_text = point['question_text'],
+                    question_image_url = point['question_image_url'],
+                    point_options = point['point_options'],
+                    correct_answer = point['correct_answer'],
+                    confirmation_required = point['confirmation_required'],
+            )
+        else:
+            return None
         

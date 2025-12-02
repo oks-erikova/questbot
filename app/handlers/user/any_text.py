@@ -7,16 +7,21 @@ from app.services.game_logic import GameLogicService
 from app.constants.states import States as S
 from app.services.game import GameService
 from app.models.user_model import UserModel
+from app.constants import messages
 
 router = Router()
 users_service = UsersService()
 game_logic_service = GameLogicService()
 game_service = GameService()
 
+from loguru import logger
+
 #ввод любого текста в чат
 @router.message(F.text)
 async def any_text(message: Message, user: UserModel):
         
+    logger.info("Зашли в any_text")
+
     # Если статус - ждём ник
     if user.user_state == S.USER_WAITING_NICKNAME:
         new_nickname = message.text.strip()
@@ -38,10 +43,14 @@ async def any_text(message: Message, user: UserModel):
         await message.answer("Игра еще не началась или уже закончилась")
         return
 
+    logger.info(f"Статус пользователя: {user.user_state}")
+
     # если статус - ждем ответ, это или текстовый ответ на задание или кодовое слово    
     if user.user_state == S.USER_WAITING_SIMPLE_ANSWER:
-        #result = await game_logic_service.handle_answer(db_user, message.text, current_game_id )
+        answer = message.text.strip()
+        result = await game_logic_service.check_simple_answer(user, answer)
         # тут будет логика
+        await message.answer(result["text"])
         await message.answer("Скоро мы научимся проверять ответы")
         return
 
@@ -52,21 +61,22 @@ async def any_text(message: Message, user: UserModel):
         result = await game_logic_service.handle_code_free(user.user_id, code, user.current_game_id)
         #проверим результат, если там надо показать окошко с кнопками, то показываем его
         await message.answer(result["text"])
+        logger.info(f"Результат обработки: {result["type"]}")
         # если вернули , что там активная точка задание, тест или фото, то показываем инлайн кнопки 
         # с предложением сыграть в игру
-
-       # kb = InlineKeyboardMarkup(
-       #     inline_keyboard=[
-       #     [
-       #         InlineKeyboardButton(
-       #         text="Ответить",
-       #         callback_data=f"answer:{point_type}"
-       #     )
-       # ]   
-       #     ]
-       # )
-       # await message.answer("Выбери:", reply_markup=kb)
-        return
+        if result["type"] == "suggest_task":
+            kb = InlineKeyboardMarkup(
+                inline_keyboard=[
+                    [
+                        InlineKeyboardButton(
+                        text=messages.PLAY_BUTTON_GAME_TEXT,
+                        callback_data=f"play_the_game:{result["point_id"]}"
+                        )
+                    ]
+                ]
+            )
+            await message.answer(messages.SUGGEST_GAME_TEXT, reply_markup=kb)
+            return
 
     # если статус = ждет ответа на тест, то вообще выходим, так как там тип другой у ответа
     if user.user_state == S.USER_WAITING_TEST_ANSWER:        
@@ -78,4 +88,3 @@ async def any_text(message: Message, user: UserModel):
         await message.answer("Чтобы ответить на фото-задание, отправьте фотку")
         return
 
-    

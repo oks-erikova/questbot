@@ -41,3 +41,16 @@ class GameRepo:
             """,
             code, game_id
         )
+    
+    # найти активную точку по id
+    async def get_point_by_id(self, point_id: int, game_id: int) -> Optional[Record]:
+        pool = get_db_pool()
+        return await pool.fetchrow(
+            """
+            SELECT * FROM points
+            WHERE point_id=$1 AND game_id=$2 AND is_active=true
+            """,
+            point_id, game_id
+        )
+
+    

@@ -8,11 +8,16 @@ from aiogram.types import (
 )
 
 from app.services.users import UsersService
+from app.services.game import GameService
 from app.models.user_model import UserModel
 from app.constants.states import States as S
+from app.constants.points_types import PointsTypes as PT
+
+from loguru import logger
 
 router = Router()
 users_service = UsersService()
+game_service = GameService()
 
 #команда отменить ввод ника
 @router.callback_query(F.data == "cancel_set_nickname")
@@ -30,3 +35,80 @@ async def cancel_set_nick_cb(callback: CallbackQuery, user: UserModel):
     # отвечаем на callback (чтобы не крутился спиннер)
     await callback.answer("Ок, смену ника отменили.")
     
+
+#команда играть в игру
+@router.callback_query(F.data.startswith("play_the_game:"))
+async def play_the_game_cb(callback: CallbackQuery, user: UserModel):    
+    _, point_id_str = callback.data.split(":", 1)
+    point_id = int(point_id_str)
+
+    # проверим, что юзер в свободном режиме, иначе он не может играть, пока не закончит прошлое
+    if user.user_state != S.USER_FREE:
+        await callback.message.answer("Необходимо сначала выполнить другое задание")
+        return
+    
+    # получим тип точки, текст задания и варианты ответов для теста
+    point = await game_service.get_point_by_id(point_id, user.current_game_id)
+    if not point:
+        await callback.message.answer("Произошла ошибка при получении данных, обратитесь к администратору")
+        return
+
+    # если точка не таск, задание или фото, то не можем играть, на всякий случай проверяем 
+    if point.point_type == PT.POINT_TYPE_SIMPLE or point.point_type == PT.POINT_TYPE_CODEWORD:
+        await callback.message.answer("Для этого типа точки не бывает таких заданий")
+        return
+
+    # если задание или фото задание, то выдаем картинку, текст и кнопку "отменить" 
+    if point.point_type == PT.POINT_TYPE_TASK or point.point_type == PT.POINT_TYPE_PHOTO:
+        # переведм в нужный статус
+        await users_service.set_waiting_answer(user.user_id, user.current_game_id, point.point_type,
+                                               point.point_id, point.wait_ttl_sec)
+        #создадим кнопку        
+        cancel_answer_kb = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [InlineKeyboardButton(
+                    text="Отменить ввод ответа (попытка спишется)", 
+                    callback_data="cancel_game_answer"
+                    )
+                ]
+            ]
+        )
+        if point.question_image_url:
+            await callback.message.answer_photo(point.question_image_url)
+        await callback.message.answer(
+            point.question_text, 
+            reply_markup=cancel_answer_kb
+            )
+    
+    # если тест, то выдаем картинку, текст и варианты ответов, без кнопки "отменить" 
+    # переводим юзера в режим ожидания и проставляем , от какой точки ждем
+    logger.info(point.point_type)
+    if point.point_type == PT.POINT_TYPE_TEST:
+        # переведм в нужный статус
+        print ("зашли в тест тайп")
+        await users_service.set_waiting_answer(user.user_id, user.current_game_id, point.point_type,
+                                               point.point_id, point.wait_ttl_sec)
+        # создадим кнопки        
+        keyboard_answers = InlineKeyboardMarkup(
+            inline_keyboard=[
+                [
+                    InlineKeyboardButton(text="Вариант 1", callback_data="answer:1"),
+                    InlineKeyboardButton(text="Вариант 2", callback_data="answer:2"),
+                ],
+                [
+                    InlineKeyboardButton(text="Вариант 3", callback_data="answer:3"),
+                    InlineKeyboardButton(text="Вариант 4", callback_data="answer:4"),
+                ],
+            ]
+        )
+        if point.question_image_url:
+            await callback.message.answer_photo(point.question_image_url)
+        await callback.message.answer(
+            point.question_text, 
+            reply_markup=keyboard_answers
+            )
+
+
+    await callback.message.answer(f"Скоро я научусь показывать задание {point_id}")
+    await callback.message.edit_reply_markup(reply_markup=None)  # убрали кнопку
+    await callback.answer("ОК, Скоро я научусь показывать задание")

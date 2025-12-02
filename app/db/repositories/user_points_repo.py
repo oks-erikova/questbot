@@ -40,7 +40,7 @@ class UserPointsRepo:
         game_id: int,
         state: str | None = None,
         attempts_left: int | None = 0,
-        point_score: int | None = None             
+        point_score: int | None = 0             
     ) -> None:
         pool = get_db_pool()
         await pool.execute(
@@ -56,10 +56,7 @@ class UserPointsRepo:
             ON CONFLICT (user_id, point_id, game_id) DO UPDATE
             SET user_point_state = COALESCE($4, user_points.user_point_state),
                 attempts_left = user_points.attempts_left - EXCLUDED.attempts_left,
-                user_point_score = CASE
-                    WHEN EXCLUDED.user_point_score IS NULL THEN user_points.user_point_score
-                    ELSE user_points.user_point_score + EXCLUDED.user_point_score
-                END,                                         
+                user_point_score = user_points.user_point_score + EXCLUDED.user_point_score,                                         
                 updated_at       = now()
             """,
             user_id,

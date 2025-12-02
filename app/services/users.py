@@ -3,6 +3,7 @@ from datetime import datetime, timedelta, timezone
 from app.db.repositories.users_repo import UsersRepo
 from app.models.user_model import UserModel
 from app.constants.states import States as S
+from app.constants.points_types import PointsTypes as PT
 
 # сервис для всех методов работы с юзерами: 
 # все, что связано с пользователем и его состоянием в рамках игры
@@ -88,7 +89,7 @@ class UsersService:
 
 
     # метод для установки статуса ожидания никнейма
-    async def set_waiting_nickname(self, user_id: int, game_id: int, ttl_minutes: int = 5):
+    async def set_waiting_nickname(self, user_id: int, game_id: int):
         # надо получить дату из игры, но пока ставим фикс
         ttl_minutes = 2
         # подсчитаем дату 
@@ -97,6 +98,32 @@ class UsersService:
             user_id = user_id,
             game_id = game_id,
             user_state = S.USER_WAITING_NICKNAME,
+            state_expires_at = expires
+        )
+
+    # метод для установки статуса ожидания  ответа по точке
+    async def set_waiting_answer(self, user_id: int, game_id: int, 
+                                 point_type: str, point_id: int, wait_ttl_sec: int):
+        
+        # подсчитаем дату 
+        expires = datetime.now(timezone.utc) + timedelta(seconds=wait_ttl_sec) 
+        # определим, какой статус проставить 
+        user_state = S.USER_FREE
+        match point_type:
+            case PT.POINT_TYPE_PHOTO:
+                user_state = S.USER_WAITING_PHOTO
+            case PT.POINT_TYPE_TASK:
+                user_state = S.USER_WAITING_SIMPLE_ANSWER
+            case PT.POINT_TYPE_TEST:
+                user_state = S.USER_WAITING_TEST_ANSWER
+            case PT.POINT_TYPE_CODEWORD:
+                user_state = S.USER_WAITING_SIMPLE_ANSWER
+
+        await self.repo.upsert_user_game(
+            user_id = user_id,
+            game_id = game_id,
+            user_state = user_state,
+            state_point_id = point_id,
             state_expires_at = expires
         )
 
