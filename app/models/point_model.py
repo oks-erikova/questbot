@@ -13,7 +13,8 @@ class PointModel:
     wait_ttl_sec: int
     question_text: Optional[str] = None
     question_image_url: Optional[str] = None
-    point_options: Optional[Any] = None
+    point_options: Optional[dict[str, str]] = None
+    required_points: Optional[dict[str, str]] = None
     correct_answer: Optional[str] = None
     confirmation_required: bool = True
     

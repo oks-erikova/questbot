@@ -80,24 +80,39 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
             reply_markup=cancel_answer_kb
             )
     
-    # если тест, то выдаем картинку, текст и варианты ответов, без кнопки "отменить" 
-    # переводим юзера в режим ожидания и проставляем , от какой точки ждем
+    # если тест, то выдаем картинку, текст и варианты ответов, без кнопки "отменить"     
     logger.info(point.point_type)
     if point.point_type == PT.POINT_TYPE_TEST:
         # переведм в нужный статус
         print ("зашли в тест тайп")
+        if not point.point_options:
+            await callback.answer("Точка не настроена")
+            return
+        
         await users_service.set_waiting_answer(user.user_id, user.current_game_id, point.point_type,
                                                point.point_id, point.wait_ttl_sec)
-        # создадим кнопки        
+        # создадим кнопки, в каждой текст берем из точки, а ответ передаем в параметры 
+        # Потом будем сравнивать с ответом
+        opts = list(point.point_options.items()) 
+        answer1 = opts[0][1]
+        answer2 = opts[1][1]
+        answer3 = opts[2][1]
+        answer4 = opts[3][1]
+        logger.info(f"Ответы на вопрос: {answer1}, {answer2}, {answer3}, {answer4}")
+
         keyboard_answers = InlineKeyboardMarkup(
             inline_keyboard=[
                 [
-                    InlineKeyboardButton(text="Вариант 1", callback_data="answer:1"),
-                    InlineKeyboardButton(text="Вариант 2", callback_data="answer:2"),
+                    InlineKeyboardButton(text=opts[0][0], 
+                                         callback_data=f"test_answer:{answer1}"),
+                    InlineKeyboardButton(text=opts[1][0], 
+                                         callback_data=f"test_answer:{answer2}"),
                 ],
                 [
-                    InlineKeyboardButton(text="Вариант 3", callback_data="answer:3"),
-                    InlineKeyboardButton(text="Вариант 4", callback_data="answer:4"),
+                    InlineKeyboardButton(text=opts[2][0], 
+                                         callback_data=f"test_answer:{answer3}"),
+                    InlineKeyboardButton(text=opts[3][0], 
+                                         callback_data=f"test_answer:{answer4}"),
                 ],
             ]
         )
@@ -112,3 +127,14 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
     await callback.message.answer(f"Скоро я научусь показывать задание {point_id}")
     await callback.message.edit_reply_markup(reply_markup=None)  # убрали кнопку
     await callback.answer("ОК, Скоро я научусь показывать задание")
+
+
+#команда jответил на тест
+@router.callback_query(F.data.startswith("test_answer:"))
+async def test_answer_cb(callback: CallbackQuery, user: UserModel):    
+    _, answer_code = callback.data.split(":", 1)
+    logger.info(f"Обработка кнопки ответа на тест{answer_code}")
+    await callback.message.answer(f"Ты ответил на тест вот этим {answer_code}")
+    # теперь answer_code = "1_3" или "4_1" или любой другой
+    print(answer_code)
+

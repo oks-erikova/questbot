@@ -55,7 +55,7 @@ class UserPointsRepo:
             VALUES ($1, $2, $3, $5, $6)
             ON CONFLICT (user_id, point_id, game_id) DO UPDATE
             SET user_point_state = COALESCE($4, user_points.user_point_state),
-                attempts_left = user_points.attempts_left - EXCLUDED.attempts_left,
+                attempts_left = COALESCE(EXCLUDED.attempts_left, user_points.attempts_left),
                 user_point_score = user_points.user_point_score + EXCLUDED.user_point_score,                                         
                 updated_at       = now()
             """,

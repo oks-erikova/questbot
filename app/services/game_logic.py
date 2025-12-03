@@ -61,16 +61,23 @@ class GameLogicService:
 
         # получим данные - брали ли уже эту точку? 
         # если не брали. создаем , сразу начисляем баллы и ставим количество попыток
-        user_point, is_taken = await self.users_points_service.get_or_create_user_point(user_id, 
+        user_point, is_taken, is_available = await self.users_points_service.get_or_create_user_point(user_id, 
                                                                                         point.point_id, 
                                                                                         current_game_id, 
                                                                                         point.score_take,
                                                                                         point.max_attempts)
         # если не получили точку и не получилось ее создатЬ, то возвращаем ошибку сразу
-        if not user_point:
+        if not user_point and is_available ==True:
             return {"type": "error", 
                     "point_id": point.point_id,
                     "text": "Не получилось сохранить взятие, обратитесь к администратору."}
+
+        # если точка не доступна для взяти
+        if not user_point and is_available ==False:
+            return {"type": "error", 
+                    "point_id": point.point_id,
+                    "text": "Точка для вас пока недоступна."}
+
 
         # если точка была провалена
         if is_taken and user_point["user_point_state"] == S.USER_POINT_FAILED:            
@@ -122,19 +129,11 @@ class GameLogicService:
                 "text": "Неизвестный тип точки."}
 
 
-#*********************************************************
-    # проверим корректность простого ответа 
-    async def is_simple_answer_correct(self, user_id: int, answer:str) -> bool:
-        # game = await self.repo.get_game(game_id)
-        # если игры нет или она не активная        
-        #if game and game["status"] == S.GAME_ACTIVE:
-        #    return True
-        return False
-
     # проверка простого ответа (задание)    
     async def check_simple_answer(self, user: UserModel, answer: str):
         # у нас есть юзер в статусе "ожидание простого ответа" и ответ 
         # сначала надо получить инфо, по какой точке ждем, получить саму точку
+        # проверить, что для ответа по этой точке 
         # и сверить ответ 
         # если ответ ок. то снимаем статус ожидания, начисляем баллы и закрываем точку 
         # если ответ не ок , то снимаем статус ожидания, ставим фейл - попытку 
@@ -153,139 +152,18 @@ class GameLogicService:
                     "text": "Точка засчитана"}
         
         if point.correct_answer != answer:
+            # добавить пересчет попыток и сброс на фейлд
+            await 
+            await self.users_points_service.update_user_point_attempts_left(user.user_id, point.point_id, 
+                                                                            user.current_game_id, 1)
             await self.users_service.clear_state(user.user_id, user.current_game_id)
             return {"type": "solved",                     
                     "text": "неправильно"}
 
-
-
-
-    async def handle_photo(self, user, file_id: str):
-        game = await self.game_repo.get_active_game()
-        if not game:
-            await self.users_service.repo.clear_state(user_id)
-            return {"type":"game_inactive", "text":"Игра неактивна."}
-        game_id = game["game_id"]
-
-        point = await self.points_repo.get_by_id(point_id)
-        up = await self.user_points_repo.get(user_id, point_id)
-
-        if not point or not up:
-            await self.users_service.repo.clear_state(user_id)
-            return {"type":"error", "text":"Точка не найдена, сбрасываю ожидание."}
-
-        answer = text.strip()
-        attempts_left = up["attempts_left"]
-
-        # попытка
-        attempts_left -= 1
-        await self.user_points_repo.update(
-            user_id, point_id,
-            attempts_left=attempts_left,
-            last_attempt_at=datetime.now(timezone.utc)
-        )
-
-        # проверка ответа
-        is_correct = (answer.lower() == (point["correct_answer"] or "").lower())
-
-        await self.submissions_repo.add_text(
-            user_id, point_id, answer, is_correct, game_id
-        )
-
-        if is_correct:
-            # solved
-            await self.user_points_repo.update(user_id, point_id, state="solved")
-            await self.scores_repo.add(user_id, game_id, point["score_solve"], 1)
-            await self.users_service.repo.clear_state(user_id)
-            return {"type":"ok", "text": point["success_text"] or "Верно!"}
-
-        # неверно
-        if attempts_left > 0:
-            # остаёмся waiting_answer, TTL уже стоит, middleware его обслужит
-            return {
-                "type":"wrong_try",
-                "text": (point["fail_text"] or "Неверно.") + f" Осталось попыток: {attempts_left}"
-            }
-
-        # попытки кончились -> failed
-        await self.user_points_repo.update(user_id, point_id, state="failed")
-        await self.users_service.repo.clear_state(user_id)
-        return {"type":"failed", "text": point["fail_text"] or "Попытки закончились."}
-    
-    async def handle_photo(self, user, file_id: str):
-        user_id = user["user_id"]
-        point_id = user["state_point_id"]
-
-        game = await self.game_repo.get_active_game()
-        if not game:
-            await self.users_service.repo.clear_state(user_id)
-            return {"type":"game_inactive","text":"Игра неактивна."}
-        game_id = game["game_id"]
-
-        point = await self.points_repo.get_by_id(point_id)
-        up = await self.user_points_repo.get(user_id, point_id)
-
-        if not point or not up:
-            await self.users_service.repo.clear_state(user_id)
-            return {"type":"error","text":"Точка не найдена, сброс ожидания."}
-
-        await self.submissions_repo.add_photo(user_id, point_id, file_id, game_id)
-
-        await self.user_points_repo.update(user_id, point_id, state="pending_approve")
-        await self.users_service.repo.clear_state(user_id)
-
-        return {"type":"pending","text":"Фото принято. Ждём подтверждения админом."}
-    
+        return {"type": "solved",                     
+                "text": "другое"}
 
 
     
-    async def _handle_test_task(self, user, point, game_id: int):
-        user_id = user["user_id"]
-        point_id = point["point_id"]
 
-        attempts = point["max_attempts"]
-        ttl_sec = point["wait_ttl_sec"]
 
-        await self.user_points_repo.create_if_not_exists(
-            user_id, point_id, "waiting", attempts, game_id
-        )
-        await self.user_points_repo.update(user_id, point_id, state="waiting",
-                                           last_attempt_at=datetime.now(timezone.utc))
-
-        # начисляем score_take (без accepted_points пока)
-        await self.scores_repo.add(user_id, game_id, point["score_take"], 0)
-
-        # переводим пользователя в ожидание ответа
-        expires = datetime.now(timezone.utc) + timedelta(seconds=ttl_sec)
-        await self.users_service.repo.set_state(
-            user_id, "waiting_answer", point_id, expires
-        )
-
-        # фиксируем ввод кода
-        await self.submissions_repo.add_text(user_id, point_id, point["point_code"], None, game_id)
-
-        return {"type": "wait_answer", "text": point["question_text"] or "Ответь на задание."}
-
-    async def _handle_photo(self, user, point, game_id: int):
-        user_id = user["user_id"]
-        point_id = point["point_id"]
-
-        attempts = point["max_attempts"]
-        ttl_sec = point["wait_ttl_sec"]
-
-        await self.user_points_repo.create_if_not_exists(
-            user_id, point_id, "waiting", attempts, game_id
-        )
-        await self.user_points_repo.update(user_id, point_id, state="waiting",
-                                           last_attempt_at=datetime.now(timezone.utc))
-
-        await self.scores_repo.add(user_id, game_id, point["score_take"], 0)
-
-        expires = datetime.now(timezone.utc) + timedelta(seconds=ttl_sec)
-        await self.users_service.repo.set_state(
-            user_id, "waiting_photo", point_id, expires
-        )
-
-        await self.submissions_repo.add_text(user_id, point_id, point["point_code"], None, game_id)
-
-        return {"type": "wait_photo", "text": point["question_text"] or "Пришли фото для этой точки."}
