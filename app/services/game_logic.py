@@ -61,7 +61,7 @@ class GameLogicService:
 
         # получим данные - брали ли уже эту точку? 
         # если не брали. создаем , сразу начисляем баллы и ставим количество попыток
-        user_point, is_taken, is_available = await self.users_points_service.get_or_create_user_point(user_id, 
+        user_point, is_available = await self.users_points_service.get_or_create_user_point(user_id, 
                                                                                         point.point_id, 
                                                                                         current_game_id, 
                                                                                         point.score_take,
@@ -80,28 +80,28 @@ class GameLogicService:
 
 
         # если точка была провалена
-        if is_taken and user_point["user_point_state"] == S.USER_POINT_FAILED:            
+        if user_point.is_taken and user_point.user_point_state == S.USER_POINT_FAILED:            
             return {"type": "already_failed", 
                     "point_id": point.point_id,
                     "text": "По этой точке больше ответы не принимаются"}
         
         # если точка уже была успешно взята
-        if is_taken and user_point["user_point_state"] == S.USER_POINT_SOLVED:            
+        if user_point.is_taken and user_point.user_point_state == S.USER_POINT_SOLVED:            
             return {"type": "already_solved", 
                     "point_id": point.point_id,
                     "text": "Вы уже брали эту точку"}
 
         # если точка сейчас ждет подтверждения
-        if is_taken and user_point["user_point_state"] == S.USER_POINT_PENDING_APPROVE:            
+        if user_point.is_taken and user_point.user_point_state == S.USER_POINT_PENDING_APPROVE:            
             return {"type": "pending_approve", 
                     "point_id": point.point_id,
                     "text": "Ожидайте подтверждения модератором"}
         
         logger.info(PT.POINT_TYPE_SIMPLE)
-        logger.info(is_taken)
+        logger.info(user_point.is_taken)
 
         # если была проставя точка, которую взяли и активировали, то ее сразу закрываем 
-        if not is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
+        if not user_point.is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена
             logger.info("Это точка симпл")
             await self.users_points_service.update_user_point_state(user_id, point.point_id, current_game_id,
@@ -111,11 +111,11 @@ class GameLogicService:
                     "point_id": point.point_id,
                     "text": "Точка засчитана!"}
         
-        logger.info(user_point["user_point_state"])
+        logger.info(user_point.user_point_state)
         logger.info(S.USER_POINT_ACTIVATED)
 
         # если это точка тест, задание или фото, активирована, то по ней вернем ответ с предложением поиграть
-        if (user_point["user_point_state"] == S.USER_POINT_ACTIVATED 
+        if (user_point.user_point_state == S.USER_POINT_ACTIVATED 
             and point.point_type in (PT.POINT_TYPE_TEST, PT.POINT_TYPE_TASK, PT.POINT_TYPE_PHOTO)
         ):
             logger.info("Это точка тест, таск или фото")
@@ -130,7 +130,7 @@ class GameLogicService:
 
 
     # проверка простого ответа (задание)    
-    async def check_simple_answer(self, user: UserModel, answer: str):
+    async def check_answer(self, user: UserModel, answer_data: str):
         # у нас есть юзер в статусе "ожидание простого ответа" и ответ 
         # сначала надо получить инфо, по какой точке ждем, получить саму точку
         # проверить, что для ответа по этой точке 
@@ -138,7 +138,7 @@ class GameLogicService:
         # если ответ ок. то снимаем статус ожидания, начисляем баллы и закрываем точку 
         # если ответ не ок , то снимаем статус ожидания, ставим фейл - попытку 
         # и сразу проверяем, если фейл попытки закончились. то надо фейлить все взятие точки
-
+        answer = answer_data.strip()
         point = await self.game_service.get_point_by_id(user.state_point_id, user.current_game_id)
         if not point:
             return {"type": "error",                     
@@ -152,18 +152,34 @@ class GameLogicService:
                     "text": "Точка засчитана"}
         
         if point.correct_answer != answer:
-            # добавить пересчет попыток и сброс на фейлд
-            await 
-            await self.users_points_service.update_user_point_attempts_left(user.user_id, point.point_id, 
+            # добавить пересчет попыток и сброс на фейлд            
+            logger.info ("вошли в неправильный ввод")
+            left_attempts = await self.users_points_service.update_user_point_attempts_left(user.user_id, point.point_id, 
                                                                             user.current_game_id, 1)
+            logger.info(left_attempts)
+            if not left_attempts:
+                left_attempts = 0
+            logger.info(left_attempts)
+            # сбрасыавет статус пользователя 
             await self.users_service.clear_state(user.user_id, user.current_game_id)
-            return {"type": "solved",                     
-                    "text": "неправильно"}
+            if int(left_attempts) <= 0:
+                return {"type": "failed",                     
+                        "text": "вы истратили попытки"}
+            else:
+                return {"type": "solved",                     
+                        "text": "неправильно"}
 
         return {"type": "solved",                     
                 "text": "другое"}
 
-
-    
-
-
+    # обработчик получения фото 
+    # сохраним фото, сменим статус 
+    async def handle_photo(self, user: UserModel, file_id: str):
+        await self.submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_PHOTO, 
+                                                       file_id, user.current_game_id)  
+                
+        await self.users_points_service.update_user_point_state(user.user_id, user.state_point_id, user.current_game_id, 
+                                                                S.USER_POINT_PENDING_APPROVE, 0, file_id)
+        await self.users_service.clear_state(user.user_id, user.current_game_id)
+        return {"type": "ok",                     
+                "text": "фото принято"}

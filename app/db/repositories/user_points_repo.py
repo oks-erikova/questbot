@@ -39,6 +39,7 @@ class UserPointsRepo:
         point_id: int,
         game_id: int,
         state: str | None = None,
+        data_for_approve: str | None = None,
         attempts_left: int | None = 0,
         point_score: int | None = 0             
     ) -> None:
@@ -48,13 +49,15 @@ class UserPointsRepo:
             INSERT INTO user_points (
                 user_id,
                 point_id,
-                game_id,                  
+                game_id,   
+                data_for_approve,               
                 attempts_left,
                 user_point_score                             
             )
-            VALUES ($1, $2, $3, $5, $6)
+            VALUES ($1, $2, $3, $7, $5, $6)
             ON CONFLICT (user_id, point_id, game_id) DO UPDATE
             SET user_point_state = COALESCE($4, user_points.user_point_state),
+                data_for_approve = COALESCE($7, user_points.data_for_approve),
                 attempts_left = COALESCE(EXCLUDED.attempts_left, user_points.attempts_left),
                 user_point_score = user_points.user_point_score + EXCLUDED.user_point_score,                                         
                 updated_at       = now()
@@ -64,5 +67,6 @@ class UserPointsRepo:
             game_id,
             state,
             attempts_left,
-            point_score
+            point_score,
+            data_for_approve
         )

@@ -48,7 +48,7 @@ async def any_text(message: Message, user: UserModel):
     # если статус - ждем ответ, это или текстовый ответ на задание или кодовое слово    
     if user.user_state == S.USER_WAITING_SIMPLE_ANSWER:
         answer = message.text.strip()
-        result = await game_logic_service.check_simple_answer(user, answer)
+        result = await game_logic_service.check_answer(user, answer)
         # тут будет логика
         await message.answer(result["text"])
         await message.answer("Скоро мы научимся проверять ответы")

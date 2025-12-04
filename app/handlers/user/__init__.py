@@ -4,6 +4,7 @@ from .start import router as start_router
 from .inline_buttons import router as inline_buttons_router  # <-
 from .nickname import router as nickname_router
 from .photo import router as photo_router
+from .codeword import router as codeword_router
 # from .rules import router as rules_router
 # from .results import router as results_router
 # ... добавляй остальные
@@ -16,6 +17,7 @@ router.include_router(start_router)
 router.include_router(inline_buttons_router) 
 router.include_router(nickname_router)
 router.include_router(photo_router)
+router.include_router(codeword_router)
 # router.include_router(rules_router)
 # router.include_router(results_router)
 router.include_router(any_text_router)  

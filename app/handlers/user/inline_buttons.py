@@ -9,6 +9,7 @@ from aiogram.types import (
 
 from app.services.users import UsersService
 from app.services.game import GameService
+from app.services.game_logic import GameLogicService
 from app.models.user_model import UserModel
 from app.constants.states import States as S
 from app.constants.points_types import PointsTypes as PT
@@ -18,6 +19,7 @@ from loguru import logger
 router = Router()
 users_service = UsersService()
 game_service = GameService()
+game_logic_service = GameLogicService()
 
 #команда отменить ввод ника
 @router.callback_query(F.data == "cancel_set_nickname")
@@ -104,15 +106,15 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
             inline_keyboard=[
                 [
                     InlineKeyboardButton(text=opts[0][0], 
-                                         callback_data=f"test_answer:{answer1}"),
+                                         callback_data=f"test_answer:{answer1}:{point.point_id}"),
                     InlineKeyboardButton(text=opts[1][0], 
-                                         callback_data=f"test_answer:{answer2}"),
+                                         callback_data=f"test_answer:{answer2}:{point.point_id}"),
                 ],
                 [
                     InlineKeyboardButton(text=opts[2][0], 
-                                         callback_data=f"test_answer:{answer3}"),
+                                         callback_data=f"test_answer:{answer3}:{point.point_id}"),
                     InlineKeyboardButton(text=opts[3][0], 
-                                         callback_data=f"test_answer:{answer4}"),
+                                         callback_data=f"test_answer:{answer4}:{point.point_id}"),
                 ],
             ]
         )
@@ -132,9 +134,19 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
 #команда jответил на тест
 @router.callback_query(F.data.startswith("test_answer:"))
 async def test_answer_cb(callback: CallbackQuery, user: UserModel):    
-    _, answer_code = callback.data.split(":", 1)
-    logger.info(f"Обработка кнопки ответа на тест{answer_code}")
+    _, answer_code, point_id_str = callback.data.split(":", 2)
+    point_id = int(point_id_str)
     await callback.message.answer(f"Ты ответил на тест вот этим {answer_code}")
+    logger.info(f"Обработка кнопки ответа на тест{answer_code}")
+    # юзер может ответит на тест, если он сейчас в ожидании ответа на тест по этой точке
+    # 
+    if user.user_state == S.USER_WAITING_TEST_ANSWER and user.state_point_id == point_id:
+        result = await game_logic_service.check_answer(user, answer_code)
+        # тут будет логика
+        await callback.message.answer(result["text"])
+        await callback.message.answer("Скоро мы научимся проверять ответы")
+        return
+    await callback.message.answer(f"Сейчас от тебя ожидается другой ответ")
     # теперь answer_code = "1_3" или "4_1" или любой другой
     print(answer_code)
 
