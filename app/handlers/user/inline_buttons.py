@@ -56,7 +56,7 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
         return
 
     # если точка не таск, задание или фото, то не можем играть, на всякий случай проверяем 
-    if point.point_type == PT.POINT_TYPE_SIMPLE or point.point_type == PT.POINT_TYPE_CODEWORD:
+    if point.point_type == PT.POINT_TYPE_SIMPLE:  
         await callback.message.answer("Для этого типа точки не бывает таких заданий")
         return
 
@@ -149,4 +149,25 @@ async def test_answer_cb(callback: CallbackQuery, user: UserModel):
     await callback.message.answer(f"Сейчас от тебя ожидается другой ответ")
     # теперь answer_code = "1_3" или "4_1" или любой другой
     print(answer_code)
+
+#обработка команды /setnickname
+@router.callback_query(F.data == "set_nickname")
+async def set_nickname_cb(callback: CallbackQuery, user: UserModel):
+    await users_service.set_waiting_nickname(user.user_id,user.current_game_id)
+    #создадим кнопку
+    cancel_kb = InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(
+                text="Отменить ввод", 
+                callback_data="cancel_set_nickname"
+                )
+            ]
+        ]
+    )
+    #выдадим ответ
+    await callback.message.answer(
+        "Введи новый ник 🙂",
+        reply_markup=cancel_kb,
+    )
+
 

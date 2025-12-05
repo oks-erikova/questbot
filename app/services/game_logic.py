@@ -104,8 +104,10 @@ class GameLogicService:
         if not user_point.is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена
             logger.info("Это точка симпл")
-            await self.users_points_service.update_user_point_state(user_id, point.point_id, current_game_id,
-                                                                    S.USER_POINT_SOLVED, 0)            
+            await self.users_points_service.update_user_point_state(user_id = user_id, point_id = point.point_id, 
+                                                                    game_id = current_game_id,
+                                                                    state = S.USER_POINT_SOLVED, point_score = 0, 
+                                                                    data_for_approve = None)            
             # отдадим ответ 
             return {"type": "simple_take", 
                     "point_id": point.point_id,
@@ -146,8 +148,10 @@ class GameLogicService:
         
         if point.correct_answer == answer and not point.confirmation_required:
             await self.users_service.clear_state(user.user_id, user.current_game_id)
-            await self.users_points_service.update_user_point_state(user.user_id, point.point_id, user.current_game_id, 
-                                                                    S.USER_POINT_SOLVED, point.score_solve)
+            await self.users_points_service.update_user_point_state(user_id = user.user_id, point_id= point.point_id, 
+                                                                    game_id = user.current_game_id, 
+                                                                    state = S.USER_POINT_SOLVED, point_score = point.score_solve, 
+                                                                    data_for_approve = None)
             return {"type": "solved",                     
                     "text": "Точка засчитана"}
         
@@ -178,8 +182,10 @@ class GameLogicService:
         await self.submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_PHOTO, 
                                                        file_id, user.current_game_id)  
                 
-        await self.users_points_service.update_user_point_state(user.user_id, user.state_point_id, user.current_game_id, 
-                                                                S.USER_POINT_PENDING_APPROVE, 0, file_id)
+        await self.users_points_service.update_user_point_state(user_id = user.user_id, state_point_id = user.state_point_id, 
+                                                                game_id = user.current_game_id, 
+                                                                state = S.USER_POINT_PENDING_APPROVE,
+                                                                 point_score= 0, data_for_approve = file_id)
         await self.users_service.clear_state(user.user_id, user.current_game_id)
         return {"type": "ok",                     
                 "text": "фото принято"}

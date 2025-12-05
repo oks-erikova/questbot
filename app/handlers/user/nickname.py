@@ -11,31 +11,23 @@ users_service = UsersService()
 
 #обработка команды /changenickname
 @router.message(Command("changenickname"))
-async def cmd_change_nick(message: Message, user: UserModel):
-    await message.answer(
-        f"Твой текущий ник: {user.user_nickname}\n"
-        f"Чтобы поменять — введи команду /setnickname"
-    )
-
-#обработка команды /setnickname
-@router.message(Command("setnickname"))
-async def cmd_set_nick(message: Message, user: UserModel):
-    await users_service.set_waiting_nickname(user.user_id,user.current_game_id)
+async def cmd_change_nick(message: Message, user: UserModel):    
     #создадим кнопку
-    cancel_kb = InlineKeyboardMarkup(
+    set_nickname_kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(
-                text="Отменить ввод", 
-                callback_data="cancel_set_nickname"
+                text="Сменить ник", 
+                callback_data="set_nickname"
                 )
             ]
         ]
     )
     #выдадим ответ
     await message.answer(
-        "Введи новый ник 🙂",
-        reply_markup=cancel_kb,
+        "Чтобы сменить ник, нажми на кнопку 🙂",
+        reply_markup=set_nickname_kb,
     )
+
 
     
 
