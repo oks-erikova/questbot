@@ -128,7 +128,7 @@ class UsersService:
         )
 
     # установить юзеру статус свободен 
-    async def clear_state(self, user_id: int, game_id: int):
+    async def set_free_state(self, user_id: int, game_id: int):
         await self.repo.upsert_user_game(
             user_id = user_id,
             game_id = game_id,
@@ -145,14 +145,12 @@ class UsersService:
 
     # метод проверяет. не надо ли сбросить статус ожидания и сбрасывает если надо
     async def reset_if_expired(self, user: UserModel) -> bool:
-        #получим, что сейчас у него
-        state_expires_at =  user.state_expires_at
         # если юзер не свободен и у него уже настало время сброса, то сбрасываем
-        if (state_expires_at 
-            and state_expires_at < datetime.now(timezone.utc)
+        if (user.state_expires_at 
+            and user.state_expires_at < datetime.now(timezone.utc)
             and user.user_state != S.USER_FREE
         ):
-            await self.clear_state(user.user_id, game_id = user.current_game_id)
+            await self.set_free_state(user.user_id, user.current_game_id)
             return True #если сбросили, ДА
         return False  #если не надо сбрасывать, НЕТ
   

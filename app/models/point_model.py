@@ -16,5 +16,6 @@ class PointModel:
     point_options: Optional[dict[str, str]] = None
     required_points: Optional[dict[str, str]] = None
     correct_answer: Optional[str] = None
+    message_answer: Optional[str] = None
     confirmation_required: bool = True
     

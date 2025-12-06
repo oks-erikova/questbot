@@ -9,6 +9,8 @@ from app.constants.points_types import PointsTypes as PT
 from app.constants.states import States as S
 from app.models.user_model import UserModel
 
+from app.constants import messages
+
 from loguru import logger
 
 # сервис для обработки основной логики игры 
@@ -65,7 +67,8 @@ class GameLogicService:
                                                                                         point.point_id, 
                                                                                         current_game_id, 
                                                                                         point.score_take,
-                                                                                        point.max_attempts)
+                                                                                        point.max_attempts,
+                                                                                        point.required_points)
         # если не получили точку и не получилось ее создатЬ, то возвращаем ошибку сразу
         if not user_point and is_available ==True:
             return {"type": "error", 
@@ -176,12 +179,21 @@ class GameLogicService:
         return {"type": "solved",                     
                 "text": "другое"}
 
+    # логика закрытия точки 
+    async def close_point(self, user: UserModel, file_id: str):    
+    
+    
     # обработчик получения фото 
     # сохраним фото, сменим статус 
-    async def handle_photo(self, user: UserModel, file_id: str):
+    async def handle_photo(self, user: UserModel, file_id: str):        
+        if user.user_state != S.USER_WAITING_PHOTO:
+            return messages.PHOTO_IS_NOT_WAITED
+        # добавляем саб
         await self.submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_PHOTO, 
                                                        file_id, user.current_game_id)  
-                
+        # надо добавить. что проверим, надо ли подтверждать 
+        
+        # ставим статус , что он в ожидании подтверждения фотки
         await self.users_points_service.update_user_point_state(user_id = user.user_id, state_point_id = user.state_point_id, 
                                                                 game_id = user.current_game_id, 
                                                                 state = S.USER_POINT_PENDING_APPROVE,
@@ -189,3 +201,63 @@ class GameLogicService:
         await self.users_service.clear_state(user.user_id, user.current_game_id)
         return {"type": "ok",                     
                 "text": "фото принято"}
+    
+
+    # логика для понимания, что показать пользователю 
+    # если он хочет поиграть в игру
+    # возвращаем данные: type text image_url, options
+    async def show_game(self, user: UserModel, point_id: int):
+        # проверим, что юзер в свободном режиме, иначе он не может играть, пока не закончит прошлое
+        if user.user_state != S.USER_FREE:
+            return {"type": "not ok",                     
+                    "text": "Необходимо сначала выполнить другое задание",
+                    "image_url": None, 
+                    "options": None}
+        
+        # получим тип точки, текст задания и варианты ответов для теста
+        point = await self.game_service.get_point_by_id(point_id, user.current_game_id)
+        if not point:
+            return {"type": "not ok",                     
+                    "text": "Произошла ошибка при получении данных, обратитесь к администратору",
+                    "image_url": None, 
+                    "options": None}
+
+        # если точка не таск, задание или фото, то не можем играть, на всякий случай проверяем 
+        if point.point_type == PT.POINT_TYPE_SIMPLE:              
+            return {"type": "not ok",                     
+                    "text": "Для этого типа точки не бывает таких заданий",
+                    "image_url": None, 
+                    "options": None}
+        
+        if point.point_type == PT.POINT_TYPE_TASK or point.point_type == PT.POINT_TYPE_PHOTO:
+            # переведм в нужный статус
+            await self.users_service.set_waiting_answer(user.user_id, user.current_game_id, point.point_type,
+                                               point.point_id, point.wait_ttl_sec)
+            return {"type": "show_task",                     
+                    "text": point.question_text,
+                    "image_url": point.question_image_url, 
+                    "options": None}
+            
+            logger.info(point.point_type)
+        if point.point_type == PT.POINT_TYPE_TEST:
+            # переведм в нужный статус
+            print ("зашли в тест тайп")
+            if not point.point_options:
+                return {"type": "error",                     
+                    "text": "Точка не настроена",
+                    "image_url": None, 
+                    "options": None}                
+            
+            await self.users_service.set_waiting_answer(user.user_id, user.current_game_id, point.point_type,
+                                                point.point_id, point.wait_ttl_sec)
+            # создадим кнопки, в каждой текст берем из точки, а ответ передаем в параметры 
+            # Потом будем сравнивать с ответом
+            options = [
+                {"text": text, "code": code}
+                for text, code in point.point_options.items()
+                ]
+            
+            return {"type": "show_test",                     
+                    "text": point.question_text,
+                    "image_url": point.question_image_url, 
+                    "options": options}   

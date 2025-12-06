@@ -5,3 +5,19 @@ SUGGEST_GAME_TEXT = (
 )
 
 PLAY_BUTTON_GAME_TEXT = "Играть"
+
+USER_BLOCKED_MESSAGE = "Вы заблокированы, обратитесь к администратору."
+USER_SET_CURRENT_GAME_ERROR = "Произошла ошибка при установке игры. Обратитесь к администратору."
+USER_STATE_EXPIRES = "Время ожидания ответа истекло, продолжайте игру"
+
+GAME_ACTIVE = "Игра уже началась!"
+GAME_NOT_ACTIVE = "Игра еще не началась или уже закончилась!"
+
+INLINE_CHANGE_NICK = "Сменить ник"
+MESSAGE_CHANGE_NICK = "Чтобы сменить ник, нажми на кнопку 🙂"
+
+INLINE_INPUT_CODEWORD = "Ввесли кодовое слово"
+MESSAGE_INPUT_CODEWORD = "Ты уверен, что хочешь ввевсти кодовое слово? 🙂"
+
+PHOTO_SAVE = "фото принято"
+PHOTO_IS_NOT_WAITED = "Фото сейчас не требуется."

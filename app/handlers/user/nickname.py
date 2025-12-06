@@ -6,6 +6,8 @@ from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 from app.services.users import UsersService
 from app.models.user_model import UserModel
 
+from app.constants import messages
+
 router = Router()
 users_service = UsersService()
 
@@ -16,7 +18,7 @@ async def cmd_change_nick(message: Message, user: UserModel):
     set_nickname_kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(
-                text="Сменить ник", 
+                text= messages.INLINE_CHANGE_NICK, 
                 callback_data="set_nickname"
                 )
             ]
@@ -24,7 +26,7 @@ async def cmd_change_nick(message: Message, user: UserModel):
     )
     #выдадим ответ
     await message.answer(
-        "Чтобы сменить ник, нажми на кнопку 🙂",
+        messages.MESSAGE_CHANGE_NICK,
         reply_markup=set_nickname_kb,
     )
 

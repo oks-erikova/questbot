@@ -36,7 +36,7 @@ class GameService:
     
     # получить данные по игровой точке
     async def get_point(self, code: str, game_id: int) -> Optional[PointModel]:                
-        point = await self.repo.get_point_bycode(code, game_id)
+        point = await self.repo.get_point_by_code(code, game_id)
         if point:
             return PointModel(
                     point_id = point['point_id'],
@@ -51,6 +51,7 @@ class GameService:
                     required_points = point['required_points'],
                     point_options = point['point_options'],
                     correct_answer = point['correct_answer'],
+                    message_answer = point['message_answer'],
                     confirmation_required = point['confirmation_required'],
             )
         else:
@@ -74,6 +75,7 @@ class GameService:
                     required_points = point['required_points'],
                     point_options = point['point_options'],
                     correct_answer = point['correct_answer'],
+                    message_answer = point['message_answer'],
                     confirmation_required = point['confirmation_required'],
             )
         else:

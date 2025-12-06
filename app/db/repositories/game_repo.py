@@ -32,7 +32,7 @@ class GameRepo:
 
     
     # найти активную точку по коду
-    async def get_point_bycode(self, code: str, game_id: int) -> Optional[Record]:
+    async def get_point_by_code(self, code: str, game_id: int) -> Optional[Record]:
         pool = get_db_pool()
         return await pool.fetchrow(
             """
@@ -53,4 +53,19 @@ class GameRepo:
             point_id, game_id
         )
 
-    
+
+    async def get_point_ids_by_codes(self, game_id: int, codes: list[str]) -> dict[str, int]:
+        pool = get_db_pool()
+        rows = await pool.fetch(
+            """
+            SELECT point_code, point_id
+            FROM points
+            WHERE game_id = $1
+            AND point_code = ANY($2::text[])
+            """,
+            game_id,
+            codes,
+        )
+        # словарь: код -> id
+        return {row["point_code"]: row["point_id"] for row in rows}
+        

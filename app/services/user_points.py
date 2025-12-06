@@ -2,6 +2,7 @@ from typing import Optional
 from asyncpg import Record
 
 from app.db.repositories.user_points_repo import UserPointsRepo
+from app.db.repositories.game_repo import GameRepo
 from app.models.user_point_model import UserPointModel
 
 from app.constants.states import States as S
@@ -11,14 +12,16 @@ from app.constants.states import States as S
 class UserPointsService:
     def __init__(self):
         self.repo = UserPointsRepo()
+        self.game_repo = GameRepo()
     
     # получим или создадим, если еще нет
     async def get_or_create_user_point(self, user_id: int, point_id: int, game_id:int, 
-                                       point_score_take: int, max_attempts:int)-> tuple[UserPointModel, bool]:
+                                       point_score_take: int, max_attempts:int, 
+                                       required_points:dict[str, str])-> tuple[UserPointModel, bool]:
         user_point = await self.get_user_point(user_id, point_id, game_id)
         if user_point:
             return user_point, True                       
-        is_available = self.is_user_point_available(user_id, point_id, game_id)
+        is_available = self.is_user_point_available(user_id, point_id, game_id, required_points)
         if not is_available:
             return None, False    
         await self.create_user_point(user_id, point_id, game_id,point_score_take, max_attempts )
@@ -27,9 +30,21 @@ class UserPointsService:
 
     # проверим юзер поинт на эвейлбл
     # получим данные по юзер поинтс       
-    async def is_user_point_available(self, user_id: int, point_id: int, game_id:int)-> bool:        
+    async def is_user_point_available(self, user_id: int, game_id:int, required_points:dict[str, str])-> bool:        
         # надо будет переделать, определять, можем ли мы взять эту точку - взяты ли другие обязательные для нее
-        return True
+        if not required_points:
+            return True
+        required_codes = list(required_points.keys())
+        code_to_id = await self.game_repo.get_point_ids_by_codes(game_id, required_codes)
+        required_ids: list[int] = [
+            code_to_id[code]
+            for code in required_codes
+            if code in code_to_id
+            ]
+        solved_count = await self.repo.get_points_from_list(user_id, game_id, required_ids, S.USER_POINT_ACTIVATED)
+        if solved_count == len(required_ids):
+            return True
+        return False
 
     # получим данные по юзер поинтс       
     async def get_user_point(self, user_id: int, point_id: int, game_id:int)-> Optional[UserPointModel]:        

@@ -8,6 +8,8 @@ from app.constants.game_settings_keys import GameSettingKey as K
 from app.constants.images_url import WELCOME_IMAGE_URL
 from app.models.user_model import UserModel
 
+from app.constants import messages
+
 from loguru import logger
 
 router = Router()
@@ -18,11 +20,6 @@ users_service = UsersService()
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, user: UserModel):
-    
-    logger.info("Новый пользователь")
-    logger.info(user.is_new)
-    logger.info(user.user_nickname)
-
     # если новый чел, то приветствие для нового
     if user.is_new:        
         # получим текст для нового юзера
@@ -49,7 +46,7 @@ async def cmd_start(message: Message, user: UserModel):
     # проверим активность его игры
     is_game_active = await game_service.is_game_active(user.current_game_id) # запросили да/нет    
     if is_game_active:
-        await message.answer("Игра уже началась!")
+        await message.answer(messages.GAME_ACTIVE)
     else:
-        await message.answer("Игра еще не началась или уже закончилась!")
+        await message.answer(messages.GAME_NOT_ACTIVE)
         
