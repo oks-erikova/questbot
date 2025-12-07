@@ -18,7 +18,7 @@ async def cmd_change_nick(message: Message, user: UserModel):
     set_nickname_kb = InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(
-                text= messages.INLINE_CHANGE_NICK, 
+                text= "Сменить ник", 
                 callback_data="set_nickname"
                 )
             ]
@@ -26,7 +26,7 @@ async def cmd_change_nick(message: Message, user: UserModel):
     )
     #выдадим ответ
     await message.answer(
-        messages.MESSAGE_CHANGE_NICK,
+        "Чтобы сменить ник, нажми на кнопку 🙂",
         reply_markup=set_nickname_kb,
     )
 

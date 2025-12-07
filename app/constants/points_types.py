@@ -11,5 +11,10 @@ class PointsTypes(StrEnum):
     SUBMISSION_TYPE_PHOTO = "photo"    
     SUBMISSION_TYPE_COMMAND = "command"    
     SUBMISSION_TYPE_INLINE_COMMAND = "inline_command"
+
+    INPUT_TYPE_TEXT = "text"
+    INPUT_TYPE_PHOTO = "photo"
+    INPUT_TYPE_TEST = "test"
+    
     
    

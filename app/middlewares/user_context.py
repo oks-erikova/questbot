@@ -5,7 +5,6 @@ from typing import Callable, Dict, Any, Awaitable
 from app.services.users import UsersService
 from app.config import settings
 from app.constants.states import States as S
-from app.constants import messages
 
 users_service = UsersService()
 
@@ -33,7 +32,7 @@ class UserContextMiddleware(BaseMiddleware):
         # проверяем, если он заблочен, то выходим совсем
         if user.user_state == S.USER_BLOCKED:
             if isinstance(event, Message):
-                await event.answer(messages.USER_BLOCKED_MESSAGE)
+                await event.answer("Вы заблокированы, обратитесь к администратору.")
             return  # не идём в хендлеры
 
         # тут будет логика для выбора игры, если текущая игра не установлена
@@ -42,7 +41,7 @@ class UserContextMiddleware(BaseMiddleware):
             current_game_id = settings.default_game_id
             is_game_set = await users_service.change_current_game(user.user_id, current_game_id)
             if not is_game_set:
-                await event.answer(messages.USER_SET_CURRENT_GAME_ERROR)
+                await event.answer("Произошла ошибка при установке игры. Обратитесь к администратору.")
                 return
             
         # если новый, создадим ему активную игру         
@@ -54,7 +53,7 @@ class UserContextMiddleware(BaseMiddleware):
             # проверяем, не надо ли ему сбросить статус ожидания 
             expired = await users_service.reset_if_expired(user)
             if expired and isinstance(event, Message):
-                await event.answer(messages.USER_STATE_EXPIRES)
+                await event.answer("Время ожидания ответа истекло, продолжайте игру")
                 return
         
         # обновим юзера еще раз, чтобы применить все настройки
