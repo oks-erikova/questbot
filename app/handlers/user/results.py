@@ -13,7 +13,7 @@ users_service = UsersService()
 @router.message(Command("results"))
 async def cmd_change_nick(message: Message, user: UserModel):    
         
-    #выдадим ответ
+    #выдадим ответ и статус еще вывести
     await message.answer("Скоро я научусь показывать результаты")
 
 
