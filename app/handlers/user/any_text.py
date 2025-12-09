@@ -7,7 +7,7 @@ from app.services.game_logic import GameLogicService
 from app.constants.states import States as S
 from app.services.game import GameService
 from app.models.user_model import UserModel
-from app.constants import messages
+from app.utils import pluralize
 
 router = Router()
 users_service = UsersService()
@@ -33,9 +33,14 @@ async def any_text(message: Message, user: UserModel):
                    ]
                ]
            )
-        await message.answer("Ура, тебе доступна новая игра!!\n"
-                            "Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
-                            "Если хочешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!",
+        logger.info(result["is_taken"])
+        if result["is_taken"] == "False":
+            await message.answer(result["text"])
+        word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
+        await message.answer(f"Ура, тебе доступна новая игра!!\n"
+                            f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
+                            f"У тебя будет {result["max_attempts"]} {word_attemts} ввести правильный ответ!\n"
+                            f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!",
                              reply_markup=kb)
         return
     await message.answer(result["text"])

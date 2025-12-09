@@ -146,6 +146,8 @@ class UsersService:
     # метод проверяет. не надо ли сбросить статус ожидания и сбрасывает если надо
     async def reset_if_expired(self, user: UserModel) -> bool:
         # если юзер не свободен и у него уже настало время сброса, то сбрасываем
+        # надо проверить, если у него ожидался ответ на задание, то списать попытку
+        # если ожиался ник или фото - не списывать
         if (user.state_expires_at 
             and user.state_expires_at < datetime.now(timezone.utc)
             and user.user_state != S.USER_FREE

@@ -21,11 +21,12 @@ class UserPointsService:
         user_point = await self.get_user_point(user_id, point_id, game_id)
         if user_point:
             return user_point, True                       
-        is_available = self.is_user_point_available(user_id, point_id, game_id, required_points)
+        is_available = await self.is_user_point_available(user_id,  game_id, required_points)
         if not is_available:
             return None, False    
         await self.create_user_point(user_id, point_id, game_id,point_score_take, max_attempts )
         user_point = await self.get_user_point(user_id, point_id, game_id)
+        user_point.is_taken = False
         return user_point, True
 
     # проверим юзер поинт на эвейлбл
@@ -65,8 +66,7 @@ class UserPointsService:
 
     
     # создадим запись по юзер поинтс
-    async def create_user_point(self, user_id: int, point_id: int, game_id: int, point_score_take: int, max_attempts:int):
-        print ("create_user_point")
+    async def create_user_point(self, user_id: int, point_id: int, game_id: int, point_score_take: int, max_attempts:int):        
         await self.repo.create_user_point(user_id, point_id, game_id, point_score_take, max_attempts)
 
     # обновим юзер поинт статус и баллы
@@ -80,8 +80,7 @@ class UserPointsService:
                                           data_for_approve = data_for_approve) 
         
     # обновим юзер поинт - количество попыток    
-    async def update_user_point_attempts_left(self, user_id: int, point_id: int, game_id: int,
-                                   attempts_left: int) -> int:
+    async def update_user_point_attempts_left(self, user_id: int, point_id: int, game_id: int) -> int:
         # надо проверить сначала, сколько у него по этой точке попыток осталось 
         # дальше считаем минус один 
         # если получаем 0, то надо и статус юзерпоинта зафейлить, 

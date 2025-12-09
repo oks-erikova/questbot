@@ -9,6 +9,7 @@ from app.constants.points_types import PointsTypes as PT
 from app.constants.states import States as S
 from app.models.user_model import UserModel
 
+from app.utils import pluralize
 from loguru import logger
 
 # сервис для обработки основной логики игры 
@@ -52,12 +53,12 @@ class PointLogicService:
         # если это таск или кодовое слово и мы ждем как раз текст
         if input_type == PT.INPUT_TYPE_TEXT and point.point_type in (PT.POINT_TYPE_TASK,                                                                      
                                                                      PT.POINT_TYPE_CODEWORD):
-            is_answer_correct = self.is_answer_correct(point.correct_answer, answer)
+            is_answer_correct = await self.is_answer_correct(point.correct_answer, answer)
             is_input_typer_correct = True
         
         # если это тест и мы ждем как раз его
         if input_type == PT.INPUT_TYPE_TEST and point.point_type == PT.INPUT_TYPE_TEST:
-            is_answer_correct = self.is_answer_correct(point.correct_answer, answer)
+            is_answer_correct = await self.is_answer_correct(point.correct_answer, answer)
             is_input_typer_correct = True
 
         # сильно тут не будем расписывать, что не так, как по идее сюда вообще не должно заходить        
@@ -75,19 +76,19 @@ class PointLogicService:
 
         # ответ дан неверно
         if not is_answer_correct:
-            self.failed_point()
+            result = await self.failed_point(user.user_id, point.point_id, user.current_game_id)
             return {"type": "error",                     
-                    "text": "К сожалению, ответ неверный! Можешь попробовать еще раз. "}
+                    "text": result["text"]}
         
         # ответ дан верно и подтверждения не надо        
         if is_answer_correct and not point.confirmation_required:
-            self.close_solved_point()
+            await self.close_solved_point(user.user_id, point.point_id, point.score_solve, user.current_game_id)
             return {"type": "solved",                     
                     "text": f"Ответ правильный! Взятие точки полностью засчитано! Ты заработал {point.score_solve}"}
         
         # ответ дан верно и подтверждение надо     
         if is_answer_correct and point.confirmation_required:
-            self.close_pending_approve_point()
+            await self.close_pending_approve_point(user.user_id, point.point_id,answer, user.current_game_id )
             return {"type": "pending_approve",                     
                     "text": "Твой ответ отправлен на подтверждение модератором, ожидайте подтверждения!"}
 
@@ -112,43 +113,42 @@ class PointLogicService:
         # то переводим в ожидание подтверждения , снимапем статус ожидания
 
     # логика перевода точки в статус ожидание подтверждения
-    async def close_pending_approve_point(self):
-        return "ok"
+    async def close_pending_approve_point(self, user_id: int, point_id:int,data_str:str, game_id: int):
+        # ставим статус , что он в ожидании подтверждения фотки
+        await self.users_points_service.update_user_point_state(user_id = user_id, point_id = point_id , 
+                                                                game_id = game_id, 
+                                                                state = S.USER_POINT_PENDING_APPROVE,
+                                                                 point_score= 0, data_for_approve = data_str)
+        await self.users_service.set_free_state(user_id, game_id)
+        
 
     # логика закрытия точки с правильным ответом
-    async def close_solved_point(self, user: UserModel):    
+    async def close_solved_point(self, user_id: int, point_id:int,score_solve:int, game_id: int ):    
         
-        await self.users_service.clear_state(user.user_id, user.current_game_id)
-        await self.users_points_service.update_user_point_state(user_id = user.user_id, point_id= point.point_id, 
-                                                                game_id = user.current_game_id, 
-                                                                state = S.USER_POINT_SOLVED, point_score = point.score_solve, 
+        await self.users_service.set_free_state(user_id, game_id)
+        await self.users_points_service.update_user_point_state(user_id = user_id, point_id= point_id, 
+                                                                game_id = game_id, 
+                                                                state = S.USER_POINT_SOLVED, point_score = score_solve, 
                                                                 data_for_approve = None)
-        # надо добавить. что проверим, надо ли подтверждать 
         
-        # ставим статус , что он в ожидании подтверждения фотки
-        await self.users_points_service.update_user_point_state(user_id = user.user_id, state_point_id = user.state_point_id, 
-                                                                game_id = user.current_game_id, 
-                                                                state = S.USER_POINT_PENDING_APPROVE,
-                                                                 point_score= 0, data_for_approve = file_id)
-        await self.users_service.clear_state(user.user_id, user.current_game_id)
 
     # логика обработки точки с фейлом
-    async def failed_point(self, user: UserModel, is_answer_correct: bool, ):    
-        # добавить пересчет попыток и сброс на фейлд            
-        logger.info ("вошли в неправильный ввод")
-        left_attempts = await self.users_points_service.update_user_point_attempts_left(user.user_id, point.point_id, 
-                                                                        user.current_game_id, 1)
-        logger.info(left_attempts)
+    async def failed_point(self, user_id: int, point_id:int , game_id: int):    
+        # добавить пересчет попыток и сброс на фейлд                    
+        left_attempts = await self.users_points_service.update_user_point_attempts_left(user_id, point_id, 
+                                                                        game_id)
+        
         if not left_attempts:
             left_attempts = 0
-        logger.info(left_attempts)
+        
         # сбрасыавет статус пользователя 
-        await self.users_service.clear_state(user.user_id, user.current_game_id)
+        await self.users_service.set_free_state(user_id, game_id)
+        word_attemts = pluralize.pluralize(left_attempts, "попытка", "попытки", "попыток")
         if int(left_attempts) <= 0:
             return {"type": "failed",                     
-                    "text": "вы истратили попытки"}
+                    "text": "К сожалению, все попытки истрачены, ответы больше не принимаются. "}
         else:
             return {"type": "solved",                     
-                    "text": "неправильно"}       
+                    "text": f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."}       
     
    

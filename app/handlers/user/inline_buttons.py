@@ -45,7 +45,7 @@ async def cancel_set_nick_cb(callback: CallbackQuery, user: UserModel):
 async def play_the_game_cb(callback: CallbackQuery, user: UserModel):    
     _, point_id_str = callback.data.split(":", 1)
     point_id = int(point_id_str)
-    show_game_settings = game_logic_service.show_game(user, point_id)
+    show_game_settings = await game_logic_service.show_game(user, point_id)
 
     result_type = show_game_settings["type"]
     result_text = show_game_settings["text"]
@@ -101,7 +101,7 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
         await callback.message.edit_reply_markup(reply_markup=None)
         await callback.answer()
 
-    await callback.message.answer("Не смогли обработать кнопку игры в игру, обратись к админу")
+    #await callback.message.answer("Не смогли обработать кнопку игры в игру, обратись к админу")
     
 
 #команда jответил на тест
@@ -112,6 +112,8 @@ async def test_answer_cb(callback: CallbackQuery, user: UserModel):
     point_id = int(point_id_str)
     result = await game_logic_service.handle_test(user, point_id, answer_code)
     await callback.message.answer(result["text"])
+    await callback.message.edit_reply_markup(reply_markup=None)
+    await callback.answer()
   
     
 #обработка команды /setnickname
