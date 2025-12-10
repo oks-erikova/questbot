@@ -78,7 +78,7 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
                     row.append(
                         InlineKeyboardButton(
                             text=opt["text"],
-                            callback_data=f"test_answer:{opt['code']}:{point_id}",
+                            callback_data=f"test_answer:{opt['code']}:{point_id}"
                         )
                     )
                 rows.append(row)
@@ -87,8 +87,8 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
             reply_markup = InlineKeyboardMarkup(
                 inline_keyboard=[
                     [InlineKeyboardButton(
-                        text="Отменить ввод ответа (попытка спишется)", 
-                        callback_data="cancel_game_answer"
+                        text="Отменить ввод ответа (попытка спишется!)", 
+                        callback_data=f"cancel_game_answer:{point_id}"  
                         )
                     ]
                 ]
@@ -103,6 +103,18 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
 
     #await callback.message.answer("Не смогли обработать кнопку игры в игру, обратись к админу")
     
+
+#кнопка отменить ввод задания
+@router.callback_query(F.data.startswith("cancel_game_answer:"))
+async def cancel_game_answer_cb(callback: CallbackQuery, user: UserModel):
+    _, point_id_str = callback.data.split(":", 1)
+    logger.info ("Вошли")
+    point_id = int(point_id_str)
+    text = await game_logic_service.handle_cancel_game_answer(user, point_id)
+    await callback.message.answer(text)   
+    await callback.message.edit_reply_markup(reply_markup=None)  # убрали кнопку
+    # отвечаем на callback (чтобы не крутился спиннер)
+    await callback.answer("Ок")
 
 #команда jответил на тест
 @router.callback_query(F.data.startswith("test_answer:"))

@@ -4,13 +4,14 @@ from app.db.repositories.users_repo import UsersRepo
 from app.models.user_model import UserModel
 from app.constants.states import States as S
 from app.constants.points_types import PointsTypes as PT
+# from app.services.point_logic import PointLogicService
 
 # сервис для всех методов работы с юзерами: 
 # все, что связано с пользователем и его состоянием в рамках игры
 class UsersService:
     def __init__(self):
         self.repo = UsersRepo()
-
+        
     # получить или создать пользователя в БД    
     # еавходе у нас телеграмм юзер, 
     # а на выходе: 
@@ -144,17 +145,33 @@ class UsersService:
         )
 
     # метод проверяет. не надо ли сбросить статус ожидания и сбрасывает если надо
-    async def reset_if_expired(self, user: UserModel) -> bool:
+    async def reset_if_expired(self, user: UserModel) -> tuple[bool, str]:
+        from app.services.point_logic import PointLogicService 
+        pls = PointLogicService() 
         # если юзер не свободен и у него уже настало время сброса, то сбрасываем
         # надо проверить, если у него ожидался ответ на задание, то списать попытку
         # если ожиался ник или фото - не списывать
-        if (user.state_expires_at 
-            and user.state_expires_at < datetime.now(timezone.utc)
-            and user.user_state != S.USER_FREE
-        ):
+        is_expire = (user.state_expires_at is not None 
+                     and user.state_expires_at < datetime.now(timezone.utc))
+        # если он в статусе ожидания ответа, то сбросим попытку 
+        if is_expire and user.user_state in (S.USER_WAITING_SIMPLE_ANSWER, S.USER_WAITING_TEST_ANSWER):
+            if not user.state_point_id:
+                return (True, "Произошла ошибка при сбросе статуса, обратись к админу (reset_if_expired)") 
+            result = await pls.failed_point(user.user_id, user.state_point_id, user.current_game_id)
+            if result["type"] == "failed":
+                return (True, "К сожалению, ты не успел дать ответ, "
+                            "и последняя попытка сгорела. Больше ответы по этой точке не принимаются.") 
+            return (True, f"К сожалению, ты не успел дать ответ, но у тебя еще есть {result["left_attempts"]}. ")
+
+        if is_expire and user.user_state == S.USER_WAITING_NICKNAME:
             await self.set_free_state(user.user_id, user.current_game_id)
-            return True #если сбросили, ДА
-        return False  #если не надо сбрасывать, НЕТ
+            return (True, "К сожалению, ты не успел ввести новый ник, чтобы попробовать еще раз, воспльзуйся меню." )
+        
+        if is_expire and user.user_state == S.USER_WAITING_PHOTO:
+            await self.set_free_state(user.user_id, user.current_game_id)
+            return (True, "К сожалению, ты не успел отправить фото, чтобы отправить еще раз, ввевди снова код точки.")
+        
+        return False, None   #если не надо сбрасывать, НЕТ
   
     
 

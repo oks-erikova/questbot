@@ -51,9 +51,13 @@ class UserContextMiddleware(BaseMiddleware):
         # а если не новый, то проверим. не надо ли сбросить ему экспайред
         else:
             # проверяем, не надо ли ему сбросить статус ожидания 
-            expired = await users_service.reset_if_expired(user)
+            expired, text = await users_service.reset_if_expired(user)
             if expired and isinstance(event, Message):
-                await event.answer("Время ожидания ответа истекло, продолжайте игру")
+                await event.answer(text)
+                return            
+            if expired and isinstance(event, CallbackQuery):            
+                await event.message.answer(text)            
+                await event.answer()
                 return
         
         # обновим юзера еще раз, чтобы применить все настройки

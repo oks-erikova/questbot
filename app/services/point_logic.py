@@ -146,9 +146,11 @@ class PointLogicService:
         word_attemts = pluralize.pluralize(left_attempts, "попытка", "попытки", "попыток")
         if int(left_attempts) <= 0:
             return {"type": "failed",                     
-                    "text": "К сожалению, все попытки истрачены, ответы больше не принимаются. "}
+                    "text": "К сожалению, все попытки истрачены, ответы больше не принимаются. ", 
+                    "left_attempts": None}
         else:
             return {"type": "solved",                     
-                    "text": f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."}       
+                    "text": f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}.",
+                    "left_attempts": f"{left_attempts} {word_attemts}"}       
     
    
