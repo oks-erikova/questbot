@@ -91,3 +91,22 @@ class UserPointsRepo:
             """,
             user_id, game_id, required_ids,user_point_state
         )
+    
+    # получить результаты по пользователю
+    async def get_user_result(self, user_id: int, game_id: int) -> Optional[Record]:
+        pool = get_db_pool()
+        return await pool.fetchrow(
+            """
+            select
+                COUNT(*) FILTER (WHERE user_point_state = 'activated') AS activated_points,
+                COUNT(*) FILTER (WHERE user_point_state = 'pending_approve') AS pending_points,
+                COUNT(*) FILTER (WHERE user_point_state = 'solved') AS solved_points,
+                COUNT(*) FILTER (WHERE user_point_state = 'failed') AS failed_points,
+                COUNT(*) AS total_points,
+                COALESCE(SUM(user_point_score), 0) AS total_score
+            from user_points
+            where user_id = $1
+                and game_id = $2            
+            """,
+            user_id, game_id
+        )

@@ -3,18 +3,18 @@ from aiogram.filters import Command
 from aiogram.types import Message
 from aiogram.types import InlineKeyboardMarkup, InlineKeyboardButton
 
-from app.services.users import UsersService
+from app.services.game_logic import GameLogicService
 from app.models.user_model import UserModel
 
 router = Router()
-users_service = UsersService()
+game_logic_service = GameLogicService()
 
 #обработка команды /results
 @router.message(Command("results"))
 async def cmd_change_nick(message: Message, user: UserModel):    
-        
+    res = await   game_logic_service.handle_results(user)
     #выдадим ответ и статус еще вывести
-    await message.answer("Скоро я научусь показывать результаты")
+    await message.answer(res)
 
 
     

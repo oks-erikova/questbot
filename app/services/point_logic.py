@@ -10,7 +10,9 @@ from app.constants.states import States as S
 from app.models.user_model import UserModel
 
 from app.utils import pluralize
+from app.utils import norm_str
 from loguru import logger
+import string
 
 # сервис для обработки основной логики игры 
 class PointLogicService:
@@ -66,7 +68,6 @@ class PointLogicService:
             return {"type": "error",                     
                     "text": "Сейчас от тебя ожидается другой тип ответа"}
 
-
         # проверили, что все типы совпадают, проверили корректность присланного ответа 
 
         # теперь будем закрывать в зависимости от трех состояний: 
@@ -96,8 +97,8 @@ class PointLogicService:
                 "text": "Ответ не может быть обработан, обратитесь к админу.(check_answer)"}
 
     # проверка совпадения ответа с ответом точки
-    async def is_answer_correct(self, correct_answer: str,  answer: str) -> bool:
-        if correct_answer == answer:
+    async def is_answer_correct(self, correct_answer: str,  answer: str) -> bool:        
+        if norm_str.normalize_answer(correct_answer) == norm_str.normalize_answer(answer):
             return True
         return False
 

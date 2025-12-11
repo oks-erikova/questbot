@@ -4,6 +4,7 @@ from asyncpg import Record
 from app.db.repositories.user_points_repo import UserPointsRepo
 from app.db.repositories.game_repo import GameRepo
 from app.models.user_point_model import UserPointModel
+from app.models.user_result_model import UserResultModel
 
 from app.constants.states import States as S
 
@@ -109,3 +110,19 @@ class UserPointsService:
                                             attempts_left = left_attemts)             
         return left_attemts
         
+
+    # получим результаты
+    async def get_user_results(self, user_id: int, game_id: int) -> Optional[UserResultModel]:          
+        user_result = await self.repo.get_user_result(user_id, game_id)
+        if not user_result:
+            return None
+        return UserResultModel(
+            user_id = user_id,                
+            game_id = game_id,
+            activated_points = user_result["activated_points"],
+            pending_points = user_result["pending_points"],
+            solved_points = user_result["solved_points"],
+            failed_points = user_result["failed_points"],
+            total_points = user_result["total_points"],
+            total_score = user_result["total_score"]
+        )

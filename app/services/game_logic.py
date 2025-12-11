@@ -11,6 +11,7 @@ from app.constants.states import States as S
 from app.models.user_model import UserModel
 
 from loguru import logger
+from app.utils import pluralize
 
 # сервис для обработки основной логики игры 
 class GameLogicService:
@@ -34,51 +35,31 @@ class GameLogicService:
             if not is_nickname_set:                
                 return {"text": "Такой ник уже занят. Введи другой.", 
                         "type": "error",
-                        "point_id": None, 
-                        "max_attempts": None,
-                        "is_taken": None, 
-                        "wait_ttl": None,
-                        "point_type": None}
+                        "point_id": None}
             # если сменился, то сбрасываем статус ожидания ника и выходим                    
             await self.users_service.set_free_state(user.user_id, user.current_game_id)
             return {"text": f"Ник сохранён: {new_nickname}", 
-                    "type": "ok", 
-                    "point_id": None,
-                    "max_attempts": None,
-                    "is_taken": None,
-                    "wait_ttl": None,
-                    "point_type": None} 
+                    "type": "ok",
+                    "point_id": None} 
 
         # для остальных обработок проверим, активная ли игра 
         is_game_active = await self.game_service.is_game_active(user.current_game_id) # запросили да/нет  
         if not is_game_active:
             return {"text": "Игра еще не началась или уже закончилась", 
                     "type": "error",
-                    "point_id": None,
-                    "max_attempts": None,
-                    "is_taken": None,
-                    "wait_ttl": None,
-                    "point_type": None}
+                    "point_id": None}
         
         # если статус = ждет ответа на тест, то вообще выходим, так как там тип другой у ответа
         if user.user_state == S.USER_WAITING_TEST_ANSWER:  
             return {"text": "Чтобы ответить на вопрос, нажмите на кнопку", 
                     "type": "error",
-                    "point_id": None,
-                    "max_attempts": None,
-                    "is_taken": None,
-                    "wait_ttl": None,
-                    "point_type": None}           
+                    "point_id": None}           
                     
         # если статус = ждет ответа на фото задание, то вообще выходим, так как там тип другой у ответа
         if user.user_state == S.USER_WAITING_PHOTO:        
             return {"text": "Сейчас от тебя ожидается фото", 
                     "type": "error",
-                    "point_id": None,
-                    "max_attempts": None,
-                    "is_taken": None,
-                    "wait_ttl": None,
-                    "point_type": None}
+                    "point_id": None}
             
         # если статус - ждем ответ, это или текстовый ответ на задание или кодовое слово    
         if user.user_state == S.USER_WAITING_SIMPLE_ANSWER:
@@ -86,32 +67,59 @@ class GameLogicService:
             result = await self.point_logic_service.check_answer(user, answer, PT.INPUT_TYPE_TEXT)            
             return {"text": f"{result["text"]}", 
                     "type": f"{result["type"]}",
-                    "point_id": None,
-                    "max_attempts": None,
-                    "is_taken": None,
-                    "wait_ttl": None,
-                    "point_type": None}
+                    "point_id": None}
             
         # если статус - свободен, то тогда воспринимаем, это как новый код
         if user.user_state == S.USER_FREE:
             # обработаем ответ пользователя
             code = message_text 
             result = await self.handle_code_free(user.user_id, code, user.current_game_id)            
-            return {"text": f"{result["text"]}", 
-                    "type": f"{result["type"]}",
-                    "point_id": f"{result["point_id"]}",
-                    "max_attempts": f"{result["max_attempts"]}",
-                    "is_taken": f"{result["is_taken"]}",
-                    "wait_ttl": f"{result["wait_ttl"]}",
-                    "point_type": f"{result["point_type"]}"} 
+            word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
+            word_ttl = pluralize.pluralize(result["wait_ttl"], "минута", "минуты", "минут")
+            
+            if result["type"] == "simple_take":
+                return {"text": result["text"], 
+                        "type": result["type"],
+                        "point_id": result["point_id"]} 
+
+            logger.info (result["type"])
+            logger.info (result["is_taken"])
+            if result["type"] == "suggest_game":
+                # соберем текст ответа
+                mes_to_user = None           
+                # если это первое взятие
+                if result["is_taken"] == "False":
+                    if result["point_type"] == PT.POINT_TYPE_PHOTO:
+                        mes_to_user = (f"{result["text"]}\n\n"
+                                    f"Ура, тебе доступна новая игра!!\n"
+                                    f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"                                
+                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}/ \n"
+                                    f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
+                    else:
+                        mes_to_user = (f"{result["text"]}\n\n"
+                                    f"Ура, тебе доступна новая игра!!\n"
+                                    f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
+                                    f"У тебя будет {result["max_attempts"]} {word_attemts} ввести правильный ответ!\n"
+                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
+                                    f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
+                # если не первое
+                else:
+                    if result["point_type"] == PT.POINT_TYPE_PHOTO:
+                        mes_to_user = (f"Ты готов попробовать еще раз?\n"
+                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}/ \n"
+                                    f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
+                    else:
+                        mes_to_user = (f"Ты готов попробовать еще раз?\n"                                      
+                                    f"У тебя будет {result["max_attempts"]} {word_attemts} ввести правильный ответ!\n"
+                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
+                                    f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
+                return {"text": mes_to_user, 
+                        "type": f"{result["type"]}",
+                        "point_id": result["point_id"]} 
            
         return {"text": "Не удалось обработать ваш ответ, обратитесь к админу (handle_text)", 
                 "type": "error",
-                "point_id": None,
-                "max_attempts": None,
-                "is_taken": None,
-                "wait_ttl": None,
-                "point_type": None}       
+                "point_id": None}       
             
     # обработчик получения фото     
     async def handle_photo(self, user: UserModel, file_id: str):   
@@ -225,7 +233,8 @@ class GameLogicService:
                     "wait_ttl": None,
                     "point_type": None}
         
-        wait_ttl = point.wait_ttl_sec/60        
+        wait_ttl = point.wait_ttl_sec/60
+        word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")        
         # если была проставя точка, которую взяли и активировали, то ее сразу закрываем 
         if not user_point.is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена            
@@ -236,7 +245,7 @@ class GameLogicService:
             # отдадим ответ 
             return {"type": "simple_take", 
                     "point_id": point.point_id,
-                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take}",
+                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}",
                     "max_attempts": None,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl),
@@ -249,7 +258,7 @@ class GameLogicService:
             # вернем инфо об этом, чтобы дальше выдать предложение о прохождении задания
             return {"type": "suggest_game", 
                     "point_id": point.point_id,
-                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take}",
+                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}",
                     "max_attempts": user_point.attempts_left,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl), 
@@ -342,3 +351,21 @@ class GameLogicService:
             return ("К сожалению, ты отменил ответ. Чтобы играть снова, введи еще раз код этой точки ")                            
         
         return (f"Сейчас от тебя не ожидается ответ по этой точке.")            
+    
+
+    # логика выдачи результатов 
+    async def handle_results(self, user: UserModel) -> str:
+        if (user.user_state != S.USER_FREE):
+            return ("Сначала закончи текущее задание, потом посмотри результаты")
+        
+        results = await self.users_points_service.get_user_results(user.user_id, user.current_game_id)        
+        mes = (f"Твои игровые результаты:\n\n"
+               f"Всего открыто: {results.total_points} {pluralize.pluralize(results.total_points, "точка", "точки", "точек")}\n"
+               f"Всего частино решено (не сыграна игра): {results.activated_points} {pluralize.pluralize(results.activated_points, "точка", "точки", "точек")}\n"
+               f"Всего полностью решено: {results.solved_points} {pluralize.pluralize(results.solved_points, "точка", "точки", "точек")}\n"
+               f"Всего провалено: {results.failed_points} {pluralize.pluralize(results.failed_points, "точка", "точки", "точек")}\n"
+               f"Всего ожидает подтверждения: {results.pending_points} {pluralize.pluralize(results.pending_points, "точка", "точки", "точек")}\n"
+               f"Всего заработано: {results.total_score} {pluralize.pluralize(results.total_score, "балл", "балла", "баллов")}\n\n"
+               f"Ты-молодец!")
+
+        return (mes)      
