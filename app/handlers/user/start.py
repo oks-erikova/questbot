@@ -4,20 +4,26 @@ from aiogram.types import Message
 
 from app.services.game import GameService
 from app.services.users import UsersService
+from app.services.submission import SubmissionService
 from app.constants.game_settings_keys import GameSettingKey as K
 from app.constants.images_url import WELCOME_IMAGE_URL
 from app.models.user_model import UserModel
 
 from loguru import logger
+from app.constants.points_types import PointsTypes as PT
 
 router = Router()
 
 game_service = GameService()
 users_service = UsersService()
+submission_service = SubmissionService()
 
 
 @router.message(CommandStart())
 async def cmd_start(message: Message, user: UserModel):
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_COMMAND, 
+                                                       "/start", user.current_game_id)   
     # если новый чел, то приветствие для нового
     if user.is_new:        
         # получим текст для нового юзера

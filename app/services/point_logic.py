@@ -84,8 +84,12 @@ class PointLogicService:
         # ответ дан верно и подтверждения не надо        
         if is_answer_correct and not point.confirmation_required:
             await self.close_solved_point(user.user_id, point.point_id, point.score_solve, user.current_game_id)
+            results = await self.users_points_service.get_user_results(user.user_id, user.current_game_id)
+            word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
+            word_score = pluralize.pluralize(point.score_solve, "балл", "балла", "баллов")  
             return {"type": "solved",                     
-                    "text": f"Ответ правильный! Взятие точки полностью засчитано! Ты заработал {point.score_solve}"}
+                    "text": f"Ответ правильный! Взятие точки полностью засчитано! Ты заработал {point.score_solve} {word_score}\n"
+                            f"Теперь твой баланс {results.total_score} {word_total_score}"}
         
         # ответ дан верно и подтверждение надо     
         if is_answer_correct and point.confirmation_required:

@@ -85,11 +85,10 @@ class UserPointsRepo:
             SELECT COUNT(DISTINCT point_id)
             FROM user_points
             WHERE user_id = $1
-            AND game_id = $2    
-            AND user_point_state = $4
+            AND game_id = $2                
             AND point_id = ANY($3::int[]);
             """,
-            user_id, game_id, required_ids,user_point_state
+            user_id, game_id, required_ids
         )
     
     # получить результаты по пользователю

@@ -73,7 +73,9 @@ class GameLogicService:
         if user.user_state == S.USER_FREE:
             # обработаем ответ пользователя
             code = message_text 
-            result = await self.handle_code_free(user.user_id, code, user.current_game_id)            
+            logger.info(code)
+            result = await self.handle_code_free(user.user_id, code, user.current_game_id)     
+            logger.info(result["text"])       
             word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
             word_ttl = pluralize.pluralize(result["wait_ttl"], "минута", "минуты", "минут")
             
@@ -82,9 +84,10 @@ class GameLogicService:
                         "type": result["type"],
                         "point_id": result["point_id"]} 
 
-            logger.info (result["type"])
-            logger.info (result["is_taken"])
+            #logger.info (result["type"])
+            #logger.info (result["is_taken"])
             if result["type"] == "suggest_game":
+                
                 # соберем текст ответа
                 mes_to_user = None           
                 # если это первое взятие
@@ -116,6 +119,9 @@ class GameLogicService:
                 return {"text": mes_to_user, 
                         "type": f"{result["type"]}",
                         "point_id": result["point_id"]} 
+            return {"text": result["text"], 
+                    "type": f"{result["type"]}",
+                    "point_id": result["point_id"]} 
            
         return {"text": "Не удалось обработать ваш ответ, обратитесь к админу (handle_text)", 
                 "type": "error",
@@ -234,7 +240,29 @@ class GameLogicService:
                     "point_type": None}
         
         wait_ttl = point.wait_ttl_sec/60
-        word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")        
+        word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")   
+        results = await self.users_points_service.get_user_results(user_id, current_game_id)
+        word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
+        # сформируем текст для ответа 
+        # сделаем разный ответ при списании балла и начислении балла
+        point_info_to_user = ""
+        if point.message_answer:
+            point_info_to_user = (f"Запомни дополнительную информацию, она тебе пригодится: {point.message_answer}")
+        mes_to_user = None        
+        if point.score_take > 0:
+            mes_to_user = (f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}\n"
+                        f"Теперь твой баланс {results.total_score} {word_total_score}\n"
+                        f"{point_info_to_user}")
+        elif point.score_take < 0:
+            mes_to_user = (f"Оооой, эта точка принесла минус {point.score_take} {word_score}\n"
+                        f"Теперь твой баланс {results.total_score} {word_total_score}\n"
+                        f"{point_info_to_user}")
+        else:
+            mes_to_user = (f"Взятие точки засчитано! Она не приносит баллы. \n"
+                        f"Твой баланс {results.total_score} {word_total_score}\n"
+                        f"{point_info_to_user}")
+        
+
         # если была проставя точка, которую взяли и активировали, то ее сразу закрываем 
         if not user_point.is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена            
@@ -245,7 +273,7 @@ class GameLogicService:
             # отдадим ответ 
             return {"type": "simple_take", 
                     "point_id": point.point_id,
-                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}",
+                    "text": mes_to_user,
                     "max_attempts": None,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl),
@@ -258,7 +286,7 @@ class GameLogicService:
             # вернем инфо об этом, чтобы дальше выдать предложение о прохождении задания
             return {"type": "suggest_game", 
                     "point_id": point.point_id,
-                    "text": f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}",
+                    "text": mes_to_user,
                     "max_attempts": user_point.attempts_left,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl), 
@@ -355,6 +383,9 @@ class GameLogicService:
 
     # логика выдачи результатов 
     async def handle_results(self, user: UserModel) -> str:
+        # добавляем саб
+        await self.submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_COMMAND, 
+                                                       "/results", user.current_game_id)   
         if (user.user_state != S.USER_FREE):
             return ("Сначала закончи текущее задание, потом посмотри результаты")
         

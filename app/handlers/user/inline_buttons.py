@@ -11,6 +11,7 @@ from app.services.users import UsersService
 from app.services.game import GameService
 from app.services.game_logic import GameLogicService
 from app.services.point_logic import PointLogicService
+from app.services.submission import SubmissionService
 from app.models.user_model import UserModel
 from app.constants.states import States as S
 from app.constants.points_types import PointsTypes as PT
@@ -22,16 +23,20 @@ users_service = UsersService()
 game_service = GameService()
 game_logic_service = GameLogicService()
 point_logic_service = PointLogicService()
+submission_service = SubmissionService()
 
 #кнопка отменить ввод ника
 @router.callback_query(F.data == "cancel_set_nickname")
 async def cancel_set_nick_cb(callback: CallbackQuery, user: UserModel):
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_INLINE_COMMAND, 
+                                                       "cancel_set_nickname", user.current_game_id)  
     # проверим, что пользователь реально в статусе ожидание ника
     if user.user_state == S.USER_WAITING_NICKNAME:
         # очистим статус у пользака
         await users_service.set_free_state(user.user_id, user.current_game_id)
         # дополнительное сообщение в чат
-        await callback.message.answer("Ты в свободном режиме.")
+        await callback.message.answer("Ожидание ввода нового ника отменено.")
     else:
         await callback.message.answer("Ожидание нового ника уже закончилось, чтобы сменить ник, воспользуйся меню.")
     # уберем кнопку 
@@ -44,6 +49,9 @@ async def cancel_set_nick_cb(callback: CallbackQuery, user: UserModel):
 @router.callback_query(F.data.startswith("play_the_game:"))
 async def play_the_game_cb(callback: CallbackQuery, user: UserModel):    
     _, point_id_str = callback.data.split(":", 1)
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_INLINE_COMMAND, 
+                                                       "play_the_game", user.current_game_id)  
     point_id = int(point_id_str)
     show_game_settings = await game_logic_service.show_game(user, point_id)
 
@@ -108,6 +116,9 @@ async def play_the_game_cb(callback: CallbackQuery, user: UserModel):
 @router.callback_query(F.data.startswith("cancel_game_answer:"))
 async def cancel_game_answer_cb(callback: CallbackQuery, user: UserModel):
     _, point_id_str = callback.data.split(":", 1)
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_INLINE_COMMAND, 
+                                                       "cancel_game_answer", user.current_game_id)
     logger.info ("Вошли")
     point_id = int(point_id_str)
     text = await game_logic_service.handle_cancel_game_answer(user, point_id)
@@ -120,7 +131,9 @@ async def cancel_game_answer_cb(callback: CallbackQuery, user: UserModel):
 @router.callback_query(F.data.startswith("test_answer:"))
 async def test_answer_cb(callback: CallbackQuery, user: UserModel):    
     _, answer_code, point_id_str = callback.data.split(":", 2)
-       
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_INLINE_COMMAND, 
+                                                       "test_answer", user.current_game_id)  
     point_id = int(point_id_str)
     result = await game_logic_service.handle_test(user, point_id, answer_code)
     await callback.message.answer(result["text"])
@@ -131,6 +144,9 @@ async def test_answer_cb(callback: CallbackQuery, user: UserModel):
 #обработка команды /setnickname
 @router.callback_query(F.data == "set_nickname")
 async def set_nickname_cb(callback: CallbackQuery, user: UserModel):
+    # добавляем саб
+    await submission_service.add_submission(user.user_id, user.state_point_id, PT.SUBMISSION_TYPE_INLINE_COMMAND, 
+                                                       "set_nickname", user.current_game_id) 
     await users_service.set_waiting_nickname(user.user_id,user.current_game_id)
     #создадим кнопку
     cancel_kb = InlineKeyboardMarkup(

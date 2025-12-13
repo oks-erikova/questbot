@@ -7,7 +7,7 @@ from app.models.user_point_model import UserPointModel
 from app.models.user_result_model import UserResultModel
 
 from app.constants.states import States as S
-
+from loguru import logger
 # сервис работы с юзер-поинтами: 
 # получить, создать, обновить юзер поинт
 class UserPointsService:
@@ -33,17 +33,20 @@ class UserPointsService:
     # проверим юзер поинт на эвейлбл
     # получим данные по юзер поинтс       
     async def is_user_point_available(self, user_id: int, game_id:int, required_points:dict[str, str])-> bool:        
-        # надо будет переделать, определять, можем ли мы взять эту точку - взяты ли другие обязательные для нее
+        # проверяем , если в юзер поинтс есть хотя бы одна запись по точке - она считается открытой для доступности        
         if not required_points:
             return True
         required_codes = list(required_points.keys())
         code_to_id = await self.game_repo.get_point_ids_by_codes(game_id, required_codes)
+        logger.info(code_to_id)
         required_ids: list[int] = [
             code_to_id[code]
             for code in required_codes
             if code in code_to_id
             ]
         solved_count = await self.repo.get_points_from_list(user_id, game_id, required_ids, S.USER_POINT_ACTIVATED)
+        logger.info(solved_count)
+        logger.info(len(required_ids))
         if solved_count == len(required_ids):
             return True
         return False
