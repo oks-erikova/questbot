@@ -22,7 +22,7 @@ class UserPointsService:
         user_point = await self.get_user_point(user_id, point_id, game_id)
         if user_point:
             return user_point, True                       
-        is_available = await self.is_user_point_available(user_id,  game_id, required_points)
+        is_available = await self.is_user_point_available(user_id,  game_id, required_points, 0.5)
         if not is_available:
             return None, False    
         await self.create_user_point(user_id, point_id, game_id,point_score_take, max_attempts )
@@ -32,23 +32,57 @@ class UserPointsService:
 
     # проверим юзер поинт на эвейлбл
     # получим данные по юзер поинтс       
-    async def is_user_point_available(self, user_id: int, game_id:int, required_points:dict[str, str])-> bool:        
+    async def is_user_point_available(self, user_id: int, game_id:int, 
+                                      required_points:dict[str, list[str]], ratio: int)-> bool:        
         # проверяем , если в юзер поинтс есть хотя бы одна запись по точке - она считается открытой для доступности        
+        # mode ="ALL" (все буквы) mode="RATIO", ratio=0.7 (70%)
         if not required_points:
             return True
-        required_codes = list(required_points.keys())
-        code_to_id = await self.game_repo.get_point_ids_by_codes(game_id, required_codes)
-        logger.info(code_to_id)
-        required_ids: list[int] = [
-            code_to_id[code]
-            for code in required_codes
-            if code in code_to_id
-            ]
-        solved_count = await self.repo.get_points_from_list(user_id, game_id, required_ids, S.USER_POINT_ACTIVATED)
-        logger.info(solved_count)
-        logger.info(len(required_ids))
-        if solved_count == len(required_ids):
-            return True
+        
+        # все коды из всех букв
+        all_codes: list[str] = [
+            code
+            for codes in required_points.values()
+            for code in codes
+        ]
+        code_to_id = await self.game_repo.get_point_ids_by_codes(game_id, all_codes)
+        
+        # смаппим поинт айди и букву
+        point_id_to_letter: dict[int, str] = {}
+
+        for letter, codes in required_points.items():
+            for code in codes:
+                point_id = code_to_id.get(code)
+                if point_id:
+                    point_id_to_letter[point_id] = letter
+        
+        # добавим список доспустимых поинт айди 
+        required_point_ids = list(point_id_to_letter.keys())
+        if not required_point_ids:
+            # все коды битые → точка никогда не доступна
+            return False
+
+        # добавить получение взятых букв
+        taken_point_ids = await self.repo.get_user_taken_point_ids(
+            user_id,
+            game_id,
+            required_point_ids,
+        )
+
+        taken_letters: set[str] = {
+            point_id_to_letter[pid]
+            for pid in taken_point_ids
+            if pid in point_id_to_letter
+        }
+
+        required_letters: set[str] = set(required_points.keys())
+
+        if ratio == 1:
+         return taken_letters.issuperset(required_letters)
+
+        if ratio < 1:
+            from math import ceil
+            return len(taken_letters) >= ceil(len(required_letters) * ratio)
         return False
 
     # получим данные по юзер поинтс       

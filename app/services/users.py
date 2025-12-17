@@ -34,9 +34,7 @@ class UsersService:
                 user_state = user['user_state'],
                 state_point_id = user['state_point_id'],
                 state_expires_at = user['state_expires_at'],
-                fail_attempts = user['fail_attempts'],
-                solved_points = user['solved_points'],
-                total_score = user['total_score'],
+                fail_attempts = user['fail_attempts'],               
                 is_new = False,                                
                 is_nickname_set = False      
             )
@@ -72,9 +70,7 @@ class UsersService:
             user_state = user['user_state'],
             state_point_id = user['state_point_id'],
             state_expires_at = user['state_expires_at'],
-            fail_attempts = user['fail_attempts'],
-            solved_points = user['solved_points'],
-            total_score = user['total_score'],
+            fail_attempts = user['fail_attempts'],           
             is_new = True,                                
             is_nickname_set = is_nickname_set
         )

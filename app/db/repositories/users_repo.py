@@ -22,9 +22,7 @@ class UsersRepo:
                 ug.user_state,
                 ug.state_point_id,
                 ug.state_expires_at,
-                ug.fail_attempts,
-                ug.solved_points,
-                ug.total_score                
+                ug.fail_attempts                            
             FROM users u
             LEFT JOIN user_games ug
                 ON ug.user_id = u.user_id

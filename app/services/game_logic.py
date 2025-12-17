@@ -73,9 +73,9 @@ class GameLogicService:
         if user.user_state == S.USER_FREE:
             # обработаем ответ пользователя
             code = message_text 
-            logger.info(code)
+            #logger.info(code)
             result = await self.handle_code_free(user.user_id, code, user.current_game_id)     
-            logger.info(result["text"])       
+            #logger.info(result["text"])       
             word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
             word_ttl = pluralize.pluralize(result["wait_ttl"], "минута", "минуты", "минут")
             

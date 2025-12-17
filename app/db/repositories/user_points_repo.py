@@ -72,24 +72,24 @@ class UserPointsRepo:
         )
 
     # получаем взятые точки из списка 
-    async def get_points_from_list(
+    async def get_user_taken_point_ids(
         self,
         user_id: int,
         game_id: int,
-        required_ids: list[int],
-        user_point_state: str
-    ) -> int:
+        point_ids: list[int]
+    ) -> list[int]:
         pool = get_db_pool()
-        return await pool.fetchval(
+        rows = await pool.fetch(
             """
-            SELECT COUNT(DISTINCT point_id)
+            SELECT DISTINCT point_id
             FROM user_points
             WHERE user_id = $1
-            AND game_id = $2                
-            AND point_id = ANY($3::int[]);
+                AND game_id = $2
+                AND point_id = ANY($3::int[])                
             """,
-            user_id, game_id, required_ids
+            user_id, game_id, point_ids
         )
+        return [row["point_id"] for row in rows]
     
     # получить результаты по пользователю
     async def get_user_result(self, user_id: int, game_id: int) -> Optional[Record]:
