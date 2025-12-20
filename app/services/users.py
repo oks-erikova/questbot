@@ -29,6 +29,7 @@ class UsersService:
             return UserModel(
                 user_id = user_id,
                 tg_username =  user['tg_username'],
+                user_role = user['user_role'], 
                 user_nickname = user['user_nickname'],
                 current_game_id = user["current_game_id"],                
                 user_state = user['user_state'],
@@ -65,6 +66,7 @@ class UsersService:
         return UserModel(
             user_id = user_id,
             tg_username =  user['tg_username'],
+            user_role = user['user_role'], 
             user_nickname = user['user_nickname'],
             current_game_id = user["current_game_id"],                
             user_state = user['user_state'],

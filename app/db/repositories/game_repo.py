@@ -68,4 +68,20 @@ class GameRepo:
         )
         # словарь: код -> id
         return {row["point_code"]: row["point_id"] for row in rows}
+    
+    # активация игры
+    async def set_game_status(self, game_id: int, status: str) -> bool:
+        pool = get_db_pool()
+        row: Optional[Record] = await pool.fetchrow(
+            """
+            UPDATE game
+            SET status = $2,
+                start_at = COALESCE(start_at, now())
+            WHERE game_id = $1
+              AND status <> $2
+            RETURNING game_id
+            """,
+            game_id, status
+        )
+        return row is not None
         

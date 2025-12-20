@@ -14,11 +14,12 @@ router = Router()
 users_service = UsersService()
 game_logic_service = GameLogicService()
 game_service = GameService()
+from aiogram.filters import StateFilter
 
 from loguru import logger
 
 #ввод любого текста в чат
-@router.message(F.text)
+@router.message(StateFilter(None),F.text & ~F.text.startswith("/"))
 async def any_text(message: Message, user: UserModel):
     result = await game_logic_service.handle_text(user, message.text.strip())
     #проверим результат, если там надо показать окошко с кнопками, то показываем его    

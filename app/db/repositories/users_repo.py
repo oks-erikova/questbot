@@ -1,4 +1,4 @@
-from typing import Optional, Any
+from typing import Optional, Any, List
 from datetime import datetime
 from asyncpg.exceptions import UniqueViolationError
 
@@ -17,6 +17,7 @@ class UsersRepo:
             SELECT
                 u.user_id,
                 u.tg_username,
+                u.user_role,
                 u.user_nickname,
                 u.current_game_id,
                 ug.user_state,
@@ -117,3 +118,12 @@ class UsersRepo:
             state_point_id,
             state_expires_at,
         )
+
+    # получить список юзеров по игре
+    async def list_user_ids(self, game_id: int) -> List[int]:
+        pool = get_db_pool()
+        rows = await pool.fetch(
+            "SELECT user_id FROM user_games WHERE game_id = $1",
+            game_id
+        )
+        return [int(r["user_id"]) for r in rows]

@@ -6,7 +6,8 @@ from datetime import datetime
 @dataclass
 class UserModel:
     user_id: int    
-    user_nickname: str    
+    user_nickname: str  
+    user_role: str  
     user_state: str   
     fail_attempts: int   
     is_new: bool

@@ -81,3 +81,41 @@ class GameService:
         else:
             return None
         
+    # стартуем игру
+    async def start_game(self, game_id: int) -> tuple[bool, str]:
+        game = await self.repo.get_game(game_id)
+        if not game:
+            return False, "Игра не найдена."
+
+        if game["status"] == S.GAME_ACTIVE:
+            return False, "Игра уже запущена."
+
+        #if game["status"] == S.GAME_ENDED:
+        #    return False, "Игра уже завершена. Повторный старт запрещён."
+
+        ok = await self.repo.set_game_status(game_id, 'active')
+        if not ok:
+            # например, если параллельно второй админ уже запустил
+            return False, "Игра уже запущена (или не удалось обновить статус)."
+
+        return True, "✅ Игра запущена!"
+    
+    # остановить игру
+    async def stop_game(self, game_id: int) -> tuple[bool, str]:
+        game = await self.repo.get_game(game_id)
+        if not game:
+            return False, "Игра не найдена."
+
+        if game["status"] == "ended":
+            return False, "Игра уже завершена."
+
+        # если хочешь запретить завершать planned:
+        # if game["status"] == "planned":
+        #     return False, "Игра ещё не запущена. Сначала запустите игру."
+
+        ok = await self.repo.set_game_status(game_id, 'ended')
+        if not ok:
+            return False, "Игра уже завершена (или не удалось обновить статус)."
+
+        return True, "⏹ Игра завершена!"
+        
