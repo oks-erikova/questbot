@@ -49,7 +49,9 @@ async def cb_offer_approve_yes(callback: CallbackQuery, user: UserModel):
 
     # Если это фото — пришлём фото отдельным сообщением (file_id лежит в data_for_approve)
     if result["point_type"] == PT.POINT_TYPE_PHOTO and result["data_for_approve"]:
-        await callback.message.answer(f"📷 Ответ юзера {result["user_nick"]}, фото ниже", reply_markup=pending_kb(result))        
+        await callback.message.answer(f"Вопрос: {result["question_text"]}\n"
+                                    f"📷 Ответ юзера {result["user_nick"]}, фото ниже", 
+                                    reply_markup=pending_kb(result))        
         await callback.message.answer_photo(result["data_for_approve"])
         return
 

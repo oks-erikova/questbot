@@ -110,11 +110,14 @@ class UserPointsService:
     # обновим юзер поинт статус и баллы
     async def update_user_point_state(self, user_id: int, point_id: int, game_id: int,
                                    state: str, point_score:int, data_for_approve:str):
+        # количество попыток не должно меняться, поэтому надо найти сколько сейчас, столько же передать
+        user_point = await self.get_user_point(user_id, point_id, game_id)
         await self.repo.upsert_user_point( user_id = user_id, 
                                           point_id = point_id, 
                                           game_id = game_id,
                                           state = state,
                                           point_score = point_score, 
+                                          attempts_left = user_point.attempts_left,
                                           data_for_approve = data_for_approve) 
         
     # обновим юзер поинт - количество попыток    

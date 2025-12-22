@@ -52,6 +52,9 @@ class PointLogicService:
             is_answer_correct = True
             is_input_typer_correct = True
 
+        #logger.info(is_answer_correct)
+        #logger.info(is_input_typer_correct)
+        #logger.info(input_type)
         # если это таск или кодовое слово и мы ждем как раз текст
         if input_type == PT.INPUT_TYPE_TEXT and point.point_type in (PT.POINT_TYPE_TASK,                                                                      
                                                                      PT.POINT_TYPE_CODEWORD):
