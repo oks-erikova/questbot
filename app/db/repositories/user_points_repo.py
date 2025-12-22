@@ -109,3 +109,40 @@ class UserPointsRepo:
             """,
             user_id, game_id
         )
+    
+    # получить количество ожидающих подтверждения точек
+    async def count_pending(self, game_id: int) -> int:
+        pool = get_db_pool()
+        row = await pool.fetchrow(
+            """
+            SELECT COUNT(*) AS cnt
+            FROM user_points
+            WHERE game_id = $1 AND user_point_state = 'pending_approve'
+            """,
+            game_id
+        )
+        return int(row["cnt"]) if row else 0
+
+    # получим точку для подтверждения
+    async def get_point_for_pending(self, game_id: int) -> Optional[Record]:
+        pool = get_db_pool()
+        return await pool.fetchrow(
+            """
+            SELECT
+                up.user_id,
+                u.user_nickname,             
+                up.point_id,
+                up.data_for_approve,                
+                p.point_type,
+                p.score_solve,
+                p.question_text
+            FROM user_points up
+            JOIN users u ON u.user_id = up.user_id
+            JOIN points p ON p.point_id = up.point_id AND p.game_id = up.game_id
+            WHERE up.game_id = $1
+              AND up.user_point_state = 'pending_approve'
+            ORDER BY up.updated_at ASC, up.user_id ASC, up.point_id ASC
+            LIMIT 1
+            """,
+            game_id
+        )

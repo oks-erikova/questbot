@@ -12,23 +12,6 @@ router = Router()
 async def cmd_admin(message: Message, user: UserModel):
     await message.answer("🛠 Админ-панель", reply_markup=admin_menu_kb())
 
-
-#@router.callback_query(lambda c: c.data == "admin:start")
-#async def cb_admin_start(call: CallbackQuery):
-#    await call.answer("Старт игры: в следующей задаче", show_alert=True)
-
-#@router.callback_query(lambda c: c.data == "admin:stop")
-#async def cb_admin_stop(call: CallbackQuery):
-#    await call.answer("Стоп игры: в следующей задаче", show_alert=True)
-
-#@router.callback_query(lambda c: c.data == "admin:broadcast")
-#async def cb_admin_broadcast(call: CallbackQuery):
-#    await call.answer("Рассылка: в следующей задаче", show_alert=True)
-
-@router.callback_query(lambda c: c.data == "admin:pending")
-async def cb_admin_pending(call: CallbackQuery):
-    await call.answer("Подтверждения: в следующей задаче", show_alert=True)
-
 def admin_menu_kb():
     kb = InlineKeyboardBuilder()
     kb.button(text="▶️ Старт игры", callback_data="admin:start")

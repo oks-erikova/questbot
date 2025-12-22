@@ -155,7 +155,7 @@ class UsersService:
         if is_expire and user.user_state in (S.USER_WAITING_SIMPLE_ANSWER, S.USER_WAITING_TEST_ANSWER):
             if not user.state_point_id:
                 return (True, "Произошла ошибка при сбросе статуса, обратись к админу (reset_if_expired)") 
-            result = await pls.failed_point(user.user_id, user.state_point_id, user.current_game_id)
+            result = await pls.failed_point(user.user_id, user.state_point_id, user.current_game_id, True)
             if result["type"] == "failed":
                 return (True, "К сожалению, ты не успел дать ответ, "
                             "и последняя попытка сгорела. Больше ответы по этой точке не принимаются.") 

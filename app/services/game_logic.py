@@ -367,7 +367,7 @@ class GameLogicService:
         if (user.user_state in (S.USER_WAITING_SIMPLE_ANSWER, S.USER_WAITING_TEST_ANSWER) 
             and user.state_point_id == point_id):
             # спишем попытку            
-            result = await self.point_logic_service.failed_point(user.user_id, point_id, user.current_game_id)
+            result = await self.point_logic_service.failed_point(user.user_id, point_id, user.current_game_id, True)
             if result["type"] == "failed":
                 return ("К сожалению, ты отменил ответ "
                             "и последняя попытка сгорела. Больше ответы по этой точке не принимаются.") 

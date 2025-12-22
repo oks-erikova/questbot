@@ -77,13 +77,14 @@ class PointLogicService:
 
         # ответ дан неверно
         if not is_answer_correct:
-            result = await self.failed_point(user.user_id, point.point_id, user.current_game_id)
+            result = await self.failed_point(user.user_id, point.point_id, user.current_game_id, True)
             return {"type": "error",                     
                     "text": result["text"]}
         
         # ответ дан верно и подтверждения не надо        
         if is_answer_correct and not point.confirmation_required:
-            await self.close_solved_point(user.user_id, point.point_id, point.score_solve, user.current_game_id)
+            await self.close_solved_point(user.user_id, point.point_id, point.score_solve, 
+                                          user.current_game_id, True)
             results = await self.users_points_service.get_user_results(user.user_id, user.current_game_id)
             word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
             word_score = pluralize.pluralize(point.score_solve, "балл", "балла", "баллов")  
@@ -128,9 +129,11 @@ class PointLogicService:
         
 
     # логика закрытия точки с правильным ответом
-    async def close_solved_point(self, user_id: int, point_id:int,score_solve:int, game_id: int ):    
+    async def close_solved_point(self, user_id: int, point_id:int,
+                                 score_solve:int, game_id: int, set_free: bool):    
         
-        await self.users_service.set_free_state(user_id, game_id)
+        if set_free:
+            await self.users_service.set_free_state(user_id, game_id)
         await self.users_points_service.update_user_point_state(user_id = user_id, point_id= point_id, 
                                                                 game_id = game_id, 
                                                                 state = S.USER_POINT_SOLVED, point_score = score_solve, 
@@ -138,7 +141,7 @@ class PointLogicService:
         
 
     # логика обработки точки с фейлом
-    async def failed_point(self, user_id: int, point_id:int , game_id: int):    
+    async def failed_point(self, user_id: int, point_id:int , game_id: int, set_free: bool):    
         # добавить пересчет попыток и сброс на фейлд                    
         left_attempts = await self.users_points_service.update_user_point_attempts_left(user_id, point_id, 
                                                                         game_id)
@@ -146,16 +149,24 @@ class PointLogicService:
         if not left_attempts:
             left_attempts = 0
         
-        # сбрасыавет статус пользователя 
-        await self.users_service.set_free_state(user_id, game_id)
-        word_attemts = pluralize.pluralize(left_attempts, "попытка", "попытки", "попыток")
+        if set_free:
+            # сбрасыавет статус пользователя 
+            await self.users_service.set_free_state(user_id, game_id)
+        
+        word_attemts = pluralize.pluralize(left_attempts, "попытка", "попытки", "попыток")        
+        text_1 = f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."
+        text_2 = "К сожалению, все попытки истрачены, ответы больше не принимаются. "
+        if set_free == False:
+            text_1 = f"Твое фото было отклонено. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."
+            text_2 = "Твое фото было отклонено, все попытки по этой точке истрачены, ответы больше не принимаются."
+        
         if int(left_attempts) <= 0:
             return {"type": "failed",                     
-                    "text": "К сожалению, все попытки истрачены, ответы больше не принимаются. ", 
+                    "text": text_2, 
                     "left_attempts": None}
         else:
             return {"type": "solved",                     
-                    "text": f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}.",
+                    "text": text_1,
                     "left_attempts": f"{left_attempts} {word_attemts}"}       
     
    
