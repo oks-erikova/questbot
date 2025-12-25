@@ -35,31 +35,36 @@ class GameLogicService:
             if not is_nickname_set:                
                 return {"text": "Такой ник уже занят. Введи другой.", 
                         "type": "error",
-                        "point_id": None}
+                        "point_id": None,
+                        "message_answer_url": None}
             # если сменился, то сбрасываем статус ожидания ника и выходим                    
             await self.users_service.set_free_state(user.user_id, user.current_game_id)
             return {"text": f"Ник сохранён: {new_nickname}", 
                     "type": "ok",
-                    "point_id": None} 
+                    "point_id": None,
+                    "message_answer_url": None} 
 
         # для остальных обработок проверим, активная ли игра 
         is_game_active = await self.game_service.is_game_active(user.current_game_id) # запросили да/нет  
         if not is_game_active:
             return {"text": "Игра еще не началась или уже закончилась", 
                     "type": "error",
-                    "point_id": None}
+                    "point_id": None,
+                    "message_answer_url": None}
         
         # если статус = ждет ответа на тест, то вообще выходим, так как там тип другой у ответа
         if user.user_state == S.USER_WAITING_TEST_ANSWER:  
             return {"text": "Чтобы ответить на вопрос, нажмите на кнопку", 
                     "type": "error",
-                    "point_id": None}           
+                    "point_id": None,
+                    "message_answer_url": None}           
                     
         # если статус = ждет ответа на фото задание, то вообще выходим, так как там тип другой у ответа
         if user.user_state == S.USER_WAITING_PHOTO:        
             return {"text": "Сейчас от тебя ожидается фото", 
                     "type": "error",
-                    "point_id": None}
+                    "point_id": None,
+                    "message_answer_url": None}
             
         # если статус - ждем ответ, это или текстовый ответ на задание или кодовое слово    
         if user.user_state == S.USER_WAITING_SIMPLE_ANSWER:
@@ -67,7 +72,8 @@ class GameLogicService:
             result = await self.point_logic_service.check_answer(user, answer, PT.INPUT_TYPE_TEXT)            
             return {"text": f"{result['text']}", 
                     "type": f"{result['type']}",
-                    "point_id": None}
+                    "point_id": None,
+                    "message_answer_url": None}
             
         # если статус - свободен, то тогда воспринимаем, это как новый код
         if user.user_state == S.USER_FREE:
@@ -82,7 +88,8 @@ class GameLogicService:
             if result["type"] == "simple_take":
                 return {"text": result["text"], 
                         "type": result["type"],
-                        "point_id": result["point_id"]} 
+                        "point_id": result["point_id"],
+                        "message_answer_url": result["message_answer_url"]} 
 
             #logger.info (result["type"])
             #logger.info (result["is_taken"])
@@ -118,14 +125,17 @@ class GameLogicService:
                                     f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
                 return {"text": mes_to_user, 
                         "type": f"{result['type']}",
-                        "point_id": result["point_id"]} 
+                        "point_id": result["point_id"],
+                        "message_answer_url": None} 
             return {"text": result["text"], 
                     "type": f"{result['type']}",
-                    "point_id": result["point_id"]} 
+                    "point_id": result["point_id"],
+                    "message_answer_url": None} 
            
         return {"text": "Не удалось обработать ваш ответ, обратитесь к админу (handle_text)", 
                 "type": "error",
-                "point_id": None}       
+                "point_id": None,
+                "message_answer_url": None}       
             
     # обработчик получения фото     
     async def handle_photo(self, user: UserModel, file_id: str):   
@@ -178,7 +188,8 @@ class GameLogicService:
                     "max_attempts": None, 
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
        
 
         # получим данные - брали ли уже эту точку? 
@@ -197,7 +208,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
 
         # если точка не доступна для взяти
         if not user_point and is_available ==False:
@@ -207,7 +219,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
 
         # если точка была провалена
         if user_point.is_taken and user_point.user_point_state == S.USER_POINT_FAILED:            
@@ -217,7 +230,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
         
         # если точка уже была успешно взята
         if user_point.is_taken and user_point.user_point_state == S.USER_POINT_SOLVED:            
@@ -227,7 +241,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
 
         # если точка сейчас ждет подтверждения
         if user_point.is_taken and user_point.user_point_state == S.USER_POINT_PENDING_APPROVE:            
@@ -237,7 +252,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
-                    "point_type": None}
+                    "point_type": None,
+                    "message_answer_url": None}
         
         wait_ttl = point.wait_ttl_sec/60
         word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")   
@@ -264,6 +280,7 @@ class GameLogicService:
         
 
         # если была проставя точка, которую взяли и активировали, то ее сразу закрываем 
+        # сейчас для нее берем юрл для показа, но потом надо переделать
         if not user_point.is_taken and point.point_type == PT.POINT_TYPE_SIMPLE:      
             # проставим, что она выполнена            
             await self.users_points_service.update_user_point_state(user_id = user_id, point_id = point.point_id, 
@@ -277,7 +294,8 @@ class GameLogicService:
                     "max_attempts": None,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl),
-                    "point_type": point.point_type}
+                    "point_type": point.point_type,
+                    "message_answer_url": point.question_image_url}
         
  
         # если это точка не симпл, она активирована, то по ней вернем ответ с предложением поиграть
@@ -290,7 +308,8 @@ class GameLogicService:
                     "max_attempts": user_point.attempts_left,
                     "is_taken": str(user_point.is_taken),
                     "wait_ttl": str(wait_ttl), 
-                    "point_type": point.point_type }
+                    "point_type": point.point_type,
+                    "message_answer_url": None}
               
         return {"type": "error", 
                 "point_id": point.point_id,
@@ -298,7 +317,8 @@ class GameLogicService:
                 "max_attempts": None, 
                 "is_taken": None,
                 "wait_ttl": None,
-                "point_type": None}
+                "point_type": None,
+                "message_answer_url": None}
 
     # логика для понимания, что показать пользователю 
     # если он хочет поиграть в игру
