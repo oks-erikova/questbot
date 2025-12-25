@@ -117,7 +117,7 @@ class GameLogicService:
                 else:
                     if result["point_type"] == PT.POINT_TYPE_PHOTO:
                         mes_to_user = (f"🎄 Ты готов попробовать еще раз?\n"
-                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
+                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl} \n"
                                     f"Если не успеешь — не беда! ❄️\n"
                                     f"Просто введи код точки ещё раз и продолжи приключение ☃️")
                     else:
@@ -257,7 +257,9 @@ class GameLogicService:
                     "point_type": None,
                     "message_answer_url": None}
         
-        wait_ttl = point.wait_ttl_sec/60
+        wait_ttl_nmb = point.wait_ttl_sec/60
+        wait_ttl = str(int(wait_ttl_nmb)) if wait_ttl_nmb.is_integer() else str(wait_ttl_nmb)
+        
         word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")   
         results = await self.users_points_service.get_user_results(user_id, current_game_id)
         word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
