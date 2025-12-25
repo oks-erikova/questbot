@@ -92,14 +92,14 @@ class PointLogicService:
             word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
             word_score = pluralize.pluralize(point.score_solve, "балл", "балла", "баллов")  
             return {"type": "solved",                     
-                    "text": f"Ответ правильный! Взятие точки полностью засчитано! Ты заработал {point.score_solve} {word_score}\n"
+                    "text": f"✅ Ответ правильный! Ты заработал {point.score_solve} {word_score}\n"
                             f"Теперь твой баланс {results.total_score} {word_total_score}"}
         
         # ответ дан верно и подтверждение надо     
         if is_answer_correct and point.confirmation_required:
             await self.close_pending_approve_point(user.user_id, point.point_id,answer, user.current_game_id )
             return {"type": "pending_approve",                     
-                    "text": "Твой ответ отправлен на подтверждение модератором, ожидайте подтверждения!"}
+                    "text": "✅ Твой ответ отправлен на подтверждение модератором, ожидайте подтверждения!"}
 
         return {"type": "error",                     
                 "text": "Ответ не может быть обработан, обратитесь к админу.(check_answer)"}
@@ -157,11 +157,11 @@ class PointLogicService:
             await self.users_service.set_free_state(user_id, game_id)
         
         word_attemts = pluralize.pluralize(left_attempts, "попытка", "попытки", "попыток")        
-        text_1 = f"Ответ неправильный. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."
-        text_2 = "К сожалению, все попытки истрачены, ответы больше не принимаются. "
+        text_1 = f"❌ Ответ неправильный. Можешь попробовать еще раз (для этого введи еще раз код точки), у тебя осталось {left_attempts} {word_attemts}."
+        text_2 = "❌ Ответ неправильный. К сожалению, все попытки истрачены, ответы больше не принимаются. "
         if set_free == False:
-            text_1 = f"Твое фото было отклонено. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."
-            text_2 = "Твое фото было отклонено, все попытки по этой точке истрачены, ответы больше не принимаются."
+            text_1 = f"❌ Твое фото было отклонено. Можешь попробовать еще раз, у тебя осталось {left_attempts} {word_attemts}."
+            text_2 = "❌ Твое фото было отклонено, все попытки по этой точке истрачены, ответы больше не принимаются."
         
         if int(left_attempts) <= 0:
             return {"type": "failed",                     

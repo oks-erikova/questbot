@@ -39,7 +39,7 @@ class GameLogicService:
                         "message_answer_url": None}
             # если сменился, то сбрасываем статус ожидания ника и выходим                    
             await self.users_service.set_free_state(user.user_id, user.current_game_id)
-            return {"text": f"Ник сохранён: {new_nickname}", 
+            return {"text": f"✅ Ник сохранён: {new_nickname}", 
                     "type": "ok",
                     "point_id": None,
                     "message_answer_url": None} 
@@ -84,7 +84,7 @@ class GameLogicService:
             #logger.info(result["text"])       
             word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
             word_ttl = pluralize.pluralize(result["wait_ttl"], "минута", "минуты", "минут")
-            logger.info(result["message_answer_url"])
+            #logger.info(result["message_answer_url"])
             if result["type"] == "simple_take":
                 return {"text": result["text"], 
                         "type": result["type"],
@@ -101,28 +101,30 @@ class GameLogicService:
                 if result["is_taken"] == "False":
                     if result["point_type"] == PT.POINT_TYPE_PHOTO:
                         mes_to_user = (f"{result['text']}\n\n"
-                                    f"Ура, тебе доступна новая игра!!\n"
-                                    f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"                                
-                                    f"На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
-                                    f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
+                                    f"🎄 <b>Ура</b>, тебе доступна новая игра ✨\n"
+                                    f"Сыграй со мной и получи <b>дополнительный балл</b> за правильно выполненное задание или верный ответ 🎁\n"                                
+                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит! \n"
+                                    f"Если не успеешь — не беда! ❄️<br>"
+                                    f"Просто введи код точки ещё раз и продолжи приключение ☃️")
                     else:
                         mes_to_user = (f"{result['text']}\n\n"
-                                    f"Ура, тебе доступна новая игра!!\n"
+                                    f"🎄 <b>Ура</b>, тебе доступна новая игра ✨\n"
                                     f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
                                     f"У тебя будет {result['max_attempts']} {word_attemts} ввести правильный ответ!\n"
-                                    f"На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
-                                    f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
+                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"                                    
+                                    f"Если попытки останутся, введи код точки ещё раз и продолжи приключение ☃️")  
                 # если не первое
                 else:
                     if result["point_type"] == PT.POINT_TYPE_PHOTO:
-                        mes_to_user = (f"Ты готов попробовать еще раз?\n"
-                                    f"На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
-                                    f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
+                        mes_to_user = (f"🎄 Ты готов попробовать еще раз?\n"
+                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
+                                    f"Если не успеешь — не беда! ❄️<br>"
+                                    f"Просто введи код точки ещё раз и продолжи приключение ☃️")
                     else:
-                        mes_to_user = (f"Ты готов попробовать еще раз?\n"                                      
+                        mes_to_user = (f"🎄 Ты готов попробовать еще раз?\n"                                      
                                     f"У тебя будет {result['max_attempts']} {word_attemts} ввести правильный ответ!\n"
-                                    f"На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
-                                    f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
+                                    f"🕐 На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
+                                    f"Если попытки останутся, введи код точки ещё раз и продолжи приключение ☃️")  
                 return {"text": mes_to_user, 
                         "type": f"{result['type']}",
                         "point_id": result["point_id"],

@@ -34,7 +34,8 @@ async def cmd_start(message: Message, user: UserModel):
         )
         # отобразим текст и картинку
         await message.answer_photo(WELCOME_IMAGE_URL) 
-        await message.answer(text or f"Привет, {user.user_nickname}!")
+        await message.answer(text or f"Привет, {user.user_nickname}!",
+                              parse_mode="HTML")
         
     # если повторный старт, то приветствие для повторного        
     else:
@@ -45,7 +46,8 @@ async def cmd_start(message: Message, user: UserModel):
         )
         # отобразим текст и картинку
         await message.answer_photo(WELCOME_IMAGE_URL)
-        await message.answer(text or f"С возвращением, {user.user_nickname}!")
+        await message.answer(text or f"С возвращением, {user.user_nickname}!", 
+                              parse_mode="HTML")
     
     # проверим активность его игры
     is_game_active = await game_service.is_game_active(user.current_game_id) # запросили да/нет    
