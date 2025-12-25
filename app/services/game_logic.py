@@ -217,7 +217,7 @@ class GameLogicService:
         if not user_point and is_available ==False:
             return {"type": "error", 
                     "point_id": point.point_id,
-                    "text": "Точка для вас пока недоступна, так как не взяты обязательные для ее взятия точки.",
+                    "text": "Ты еще не собрал достаточное количество букв. Собери и возвращайся!",
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
@@ -259,7 +259,7 @@ class GameLogicService:
         
         wait_ttl_nmb = point.wait_ttl_sec/60
         wait_ttl = str(int(wait_ttl_nmb)) if wait_ttl_nmb.is_integer() else str(wait_ttl_nmb)
-        
+
         word_score = pluralize.pluralize(point.score_take, "балл", "балла", "баллов")   
         results = await self.users_points_service.get_user_results(user_id, current_game_id)
         word_total_score = pluralize.pluralize(results.total_score, "балл", "балла", "баллов")  
