@@ -11,10 +11,10 @@ game_logic_service = GameLogicService()
 
 #обработка команды /results
 @router.message(Command("results"))
-async def cmd_change_nick(message: Message, user: UserModel):    
+async def cmd_resultsk(message: Message, user: UserModel):    
     res = await   game_logic_service.handle_results(user)
     #выдадим ответ и статус еще вывести
-    await message.answer(res)
+    await message.answer(res, parse_mode="HTML")
 
 
     

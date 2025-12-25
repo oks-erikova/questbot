@@ -36,9 +36,10 @@ async def any_text(message: Message, user: UserModel):
                ]
            )
         await message.answer(result["text"],
-                        reply_markup=kb)    
+                        reply_markup=kb, 
+                        parse_mode="HTML")    
         return
     
     if result["message_answer_url"]:
             await message.answer_photo(result["message_answer_url"])
-    await message.answer(result["text"])
+    await message.answer(result["text"], parse_mode="HTML")

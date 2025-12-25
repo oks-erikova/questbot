@@ -36,7 +36,7 @@ async def cmd_codeword(message: Message, user: UserModel):
             await message.answer("Ты готов ввести кодовое слово? Нажми кнопку и вводи! Помни, что количество попыток ограничено!",
                                 reply_markup=kb)
             return
-        await message.answer(result["text"])
+        await message.answer(result["text"], parse_mode="HTML")
     elif user.user_state == S.USER_WAITING_NICKNAME:
         await message.answer("Сначала заверши смену ника")
     else:
