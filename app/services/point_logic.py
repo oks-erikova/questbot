@@ -82,7 +82,7 @@ class PointLogicService:
         if not is_answer_correct:
             result = await self.failed_point(user.user_id, point.point_id, user.current_game_id, True)
             return {"type": "error",                     
-                    "text": result["text"]}
+                    "text": result['text']}
         
         # ответ дан верно и подтверждения не надо        
         if is_answer_correct and not point.confirmation_required:

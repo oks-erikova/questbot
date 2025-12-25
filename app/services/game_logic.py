@@ -99,7 +99,7 @@ class GameLogicService:
                                     f"На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
                                     f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
                     else:
-                        mes_to_user = (f"{result["text"]}\n\n"
+                        mes_to_user = (f"{result['text']}\n\n"
                                     f"Ура, тебе доступна новая игра!!\n"
                                     f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
                                     f"У тебя будет {result['max_attempts']} {word_attemts} ввести правильный ответ!\n"
@@ -109,7 +109,7 @@ class GameLogicService:
                 else:
                     if result["point_type"] == PT.POINT_TYPE_PHOTO:
                         mes_to_user = (f"Ты готов попробовать еще раз?\n"
-                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}/ \n"
+                                    f"На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
                                     f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
                     else:
                         mes_to_user = (f"Ты готов попробовать еще раз?\n"                                      
