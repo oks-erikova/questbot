@@ -391,12 +391,12 @@ class GameLogicService:
         
         results = await self.users_points_service.get_user_results(user.user_id, user.current_game_id)        
         mes = (f"Твои игровые результаты:\n\n"
-               f"Всего открыто: {results.total_points} {pluralize.pluralize(results.total_points, "точка", "точки", "точек")}\n"
-               f"Всего частино решено (не сыграна игра): {results.activated_points} {pluralize.pluralize(results.activated_points, "точка", "точки", "точек")}\n"
-               f"Всего полностью решено: {results.solved_points} {pluralize.pluralize(results.solved_points, "точка", "точки", "точек")}\n"
-               f"Всего провалено: {results.failed_points} {pluralize.pluralize(results.failed_points, "точка", "точки", "точек")}\n"
-               f"Всего ожидает подтверждения: {results.pending_points} {pluralize.pluralize(results.pending_points, "точка", "точки", "точек")}\n"
-               f"Всего заработано: {results.total_score} {pluralize.pluralize(results.total_score, "балл", "балла", "баллов")}\n\n"
+               f"Всего открыто: {results.total_points} {pluralize.pluralize(results.total_points, 'точка', 'точки', 'точек')}\n"
+               f"Всего частино решено (не сыграна игра): {results.activated_points} {pluralize.pluralize(results.activated_points, 'точка', 'точки', 'точек')}\n"
+               f"Всего полностью решено: {results.solved_points} {pluralize.pluralize(results.solved_points, 'точка', 'точки', 'точек')}\n"
+               f"Всего провалено: {results.failed_points} {pluralize.pluralize(results.failed_points, 'точка', 'точки', 'точек')}\n"
+               f"Всего ожидает подтверждения: {results.pending_points} {pluralize.pluralize(results.pending_points, 'точка', 'точки', 'точек')}\n"
+               f"Всего заработано: {results.total_score} {pluralize.pluralize(results.total_score, 'балл', 'балла', 'баллов')}\n\n"
                f"Ты-молодец!")
 
         return (mes)      
