@@ -84,7 +84,7 @@ class GameLogicService:
             #logger.info(result["text"])       
             word_attemts = pluralize.pluralize(result["max_attempts"], "попытка", "попытки", "попыток")
             word_ttl = pluralize.pluralize(result["wait_ttl"], "минута", "минуты", "минут")
-            
+            logger.info(result["message_answer_url"])
             if result["type"] == "simple_take":
                 return {"text": result["text"], 
                         "type": result["type"],
