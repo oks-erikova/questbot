@@ -65,8 +65,8 @@ class GameLogicService:
         if user.user_state == S.USER_WAITING_SIMPLE_ANSWER:
             answer = message_text
             result = await self.point_logic_service.check_answer(user, answer, PT.INPUT_TYPE_TEXT)            
-            return {"text": f"{result["text"]}", 
-                    "type": f"{result["type"]}",
+            return {"text": f"{result['text']}", 
+                    "type": f"{result['type']}",
                     "point_id": None}
             
         # если статус - свободен, то тогда воспринимаем, это как новый код
@@ -93,17 +93,17 @@ class GameLogicService:
                 # если это первое взятие
                 if result["is_taken"] == "False":
                     if result["point_type"] == PT.POINT_TYPE_PHOTO:
-                        mes_to_user = (f"{result["text"]}\n\n"
+                        mes_to_user = (f"{result['text']}\n\n"
                                     f"Ура, тебе доступна новая игра!!\n"
                                     f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"                                
-                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}/ \n"
+                                    f"На ответ дается {result['wait_ttl']} {word_ttl}/ \n"
                                     f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
                     else:
                         mes_to_user = (f"{result["text"]}\n\n"
                                     f"Ура, тебе доступна новая игра!!\n"
                                     f"Сыграй со мной и получи дополнительный балл за правильно выполненное задание или верный ответ!\n"
-                                    f"У тебя будет {result["max_attempts"]} {word_attemts} ввести правильный ответ!\n"
-                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
+                                    f"У тебя будет {result['max_attempts']} {word_attemts} ввести правильный ответ!\n"
+                                    f"На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
                                     f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
                 # если не первое
                 else:
@@ -113,14 +113,14 @@ class GameLogicService:
                                     f"Если не успеешь, можешь вернуться к игре позже, просто введи еще раз код этой точки!")
                     else:
                         mes_to_user = (f"Ты готов попробовать еще раз?\n"                                      
-                                    f"У тебя будет {result["max_attempts"]} {word_attemts} ввести правильный ответ!\n"
-                                    f"На ответ дается {result["wait_ttl"]} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
+                                    f"У тебя будет {result['max_attempts']} {word_attemts} ввести правильный ответ!\n"
+                                    f"На ответ дается {result['wait_ttl']} {word_ttl}, будь внимателен, иначе попытка сгорит!\n"
                                     f"Если попытки останутся, можешь вернуться к игре позже, просто введи еще раз код этой точки!")  
                 return {"text": mes_to_user, 
-                        "type": f"{result["type"]}",
+                        "type": f"{result['type']}",
                         "point_id": result["point_id"]} 
             return {"text": result["text"], 
-                    "type": f"{result["type"]}",
+                    "type": f"{result['type']}",
                     "point_id": result["point_id"]} 
            
         return {"text": "Не удалось обработать ваш ответ, обратитесь к админу (handle_text)", 
@@ -140,7 +140,7 @@ class GameLogicService:
         if not is_game_active:
             return {"text": "Игра еще не началась или уже закончилась"}
         result = await self.point_logic_service.check_answer(user,file_id, PT.INPUT_TYPE_PHOTO)
-        return {"text":f"{result["text"]}"}
+        return {"text":f"{result['text']}"}
 
 
     # обработчик нажатия на кнопку с ответом теста    
@@ -155,7 +155,7 @@ class GameLogicService:
         # юзер может ответит на тест, если он сейчас в ожидании ответа на тест по этой точке
         if user.user_state == S.USER_WAITING_TEST_ANSWER and user.state_point_id == point_id:
             result = await self.point_logic_service.check_answer(user, answer_code, PT.INPUT_TYPE_TEST)   
-            return {"text": f"{result["text"]}"} 
+            return {"text": f"{result['text']}"} 
         return {"text": "Сейчас от тебя ожидается другой ответ"}
      
 
@@ -371,7 +371,7 @@ class GameLogicService:
             if result["type"] == "failed":
                 return ("К сожалению, ты отменил ответ "
                             "и последняя попытка сгорела. Больше ответы по этой точке не принимаются.") 
-            return (f"К сожалению, ты отменил ответ, но у тебя еще есть {result["left_attempts"]}. ")            
+            return (f"К сожалению, ты отменил ответ, но у тебя еще есть {result['left_attempts']}. ")            
         if (user.user_state in (S.USER_WAITING_PHOTO) 
             and user.state_point_id == point_id):
             # сбросим его в ожидание            

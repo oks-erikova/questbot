@@ -75,7 +75,7 @@ class AdminApprovalsService:
             try:
                 await bot.send_message(
                     user_id,
-                    f"{results["text"]}"
+                    f"{results['text']}"
                 )
             except TelegramAPIError:
                 pass

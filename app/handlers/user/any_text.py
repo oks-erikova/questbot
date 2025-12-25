@@ -30,7 +30,7 @@ async def any_text(message: Message, user: UserModel):
                  [
                     InlineKeyboardButton(
                       text="Играть",
-                      callback_data=f"play_the_game:{result["point_id"]}"
+                      callback_data=f"play_the_game:{result['point_id']}"
                        )
                    ]
                ]

@@ -28,7 +28,7 @@ async def cmd_codeword(message: Message, user: UserModel):
                     [
                         InlineKeyboardButton(
                         text="Ввести кодовое слово",
-                        callback_data=f"play_the_game:{result["point_id"]}"
+                        callback_data=f"play_the_game:{result['point_id']}"
                         )
                     ]
                 ]
