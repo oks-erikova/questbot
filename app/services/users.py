@@ -159,7 +159,7 @@ class UsersService:
             if result["type"] == "failed":
                 return (True, "К сожалению, ты не успел дать ответ, "
                             "и последняя попытка сгорела. Больше ответы по этой точке не принимаются.") 
-            return (True, f"К сожалению, ты не успел дать ответ, но у тебя еще есть {result["left_attempts"]}. ")
+            return (True, f"К сожалению, ты не успел дать ответ, но у тебя еще есть {result['left_attempts']}. ")
 
         if is_expire and user.user_state == S.USER_WAITING_NICKNAME:
             await self.set_free_state(user.user_id, user.current_game_id)
