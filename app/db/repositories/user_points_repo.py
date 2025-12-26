@@ -27,7 +27,7 @@ class UserPointsRepo:
             """
             INSERT INTO user_points(user_id, point_id, game_id, user_point_score, attempts_left)
             VALUES ($1, $2, $3, $4, $5)
-            ON CONFLICT (user_id, point_id, game_id) DO NOTHING
+            ON CONFLICT ON CONSTRAINT user_points_pkey DO NOTHING
             """,
             user_id, point_id, game_id, point_score_take, max_attempts
         )
@@ -55,7 +55,7 @@ class UserPointsRepo:
                 user_point_score                             
             )
             VALUES ($1, $2, $3, $7, $5, $6)
-            ON CONFLICT (user_id, point_id, game_id) DO UPDATE
+            ON CONFLICT ON CONSTRAINT user_points_pkey DO UPDATE
             SET user_point_state = COALESCE($4, user_points.user_point_state),
                 data_for_approve = COALESCE($7, user_points.data_for_approve),
                 attempts_left = COALESCE(EXCLUDED.attempts_left, user_points.attempts_left),
