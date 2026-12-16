@@ -3,6 +3,7 @@ from asyncpg import Record
 from typing import Optional, Any
 
 from app.models.point_model import PointModel
+from app.models.admin_results_model import AdminResultsModel
 
 from app.constants.states import States as S
 
@@ -80,6 +81,7 @@ class GameService:
             )
         else:
             return None
+      
         
     # стартуем игру
     async def start_game(self, game_id: int) -> tuple[bool, str]:
@@ -120,7 +122,7 @@ class GameService:
         return True, "⏹ Игра завершена!"
 
     # показать результаты админу
-    async def admin_show_results(self, game_id: int) -> tuple[bool, str]:
+    async def admin_show_results(self, game_id: int) -> tuple[bool, list[AdminResultsModel] | str]:    
         game = await self.repo.get_game(game_id)
         if not game:
             return False, "Игра не найдена."
@@ -128,12 +130,14 @@ class GameService:
         if game["status"] == "ended":
             return False, "Игра уже завершена."
 
-        # если хочешь запретить завершать planned:
-        # if game["status"] == "planned":
-        #     return False, "Игра ещё не запущена. Сначала запустите игру."
-
-        #ok = await self.repo.set_game_status(game_id, 'ended')
-        #if not ok:
-        #    return False, "Игра уже завершена (или не удалось обновить статус)."
-
-        return True, "Вот результаты"
+        
+        rows = await self.repo.get_results_by_game(game_id)
+        return True, [
+            AdminResultsModel(
+                place=row["place"],
+                user_nick=row["user_nick"],
+                point_count=row["point_count"],
+            )
+            for row in rows
+        ]
+        

@@ -9,12 +9,24 @@ game_service = GameService()
 
 @router.callback_query(F.data == "admin:show_results")
 async def cb_admin_start(call: CallbackQuery, user: UserModel):
-    ok, text = await game_service.admin_show_results(user.current_game_id)
 
-    # чтобы Telegram не крутил "часики"
     await call.answer()
+    _, data = await game_service.admin_show_results(user.current_game_id)
 
-    # сообщение админу
+    if isinstance(data, str):
+        text = data
+    elif not data:
+        text = "Результатов пока нет."
+    else:
+        text = "\n".join(
+            f"{row.place}. {row.user_nick} — {row.point_count} очков"
+            for row in data
+        )
+
     await call.message.answer(text)
+
+
+
+
 
 

@@ -84,4 +84,14 @@ class GameRepo:
             game_id, status
         )
         return row is not None
-        
+
+    # вывести результаты
+    async def get_results_by_game(self, game_id: int) -> list[Record]:
+        pool = get_db_pool()
+        return await pool.fetch(
+            """
+            SELECT * FROM user_points
+            WHERE game_id=$1 AND is_active=true
+            """,
+            game_id
+        )

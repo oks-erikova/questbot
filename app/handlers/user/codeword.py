@@ -19,6 +19,7 @@ game_logic_service = GameLogicService()
 async def cmd_codeword(message: Message, user: UserModel):
     #временная заглушка
     await message.answer("Вы прислали неправильный запрос, следуйте правилам игры")
+    return
     # проверим, что юзер во фри
     if user.user_state == S.USER_FREE:
         # предлагаем ввести кодовое слово
