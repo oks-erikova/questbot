@@ -90,8 +90,19 @@ class GameRepo:
         pool = get_db_pool()
         return await pool.fetch(
             """
-            SELECT * FROM user_points
-            WHERE game_id=$1 AND is_active=true
+            WITH totals AS (
+            SELECT user_id, SUM(user_point_score) AS point_count
+            FROM user_points
+            WHERE game_id = $1
+            GROUP BY user_id
+            )
+            SELECT
+                RANK() OVER (ORDER BY t.point_count DESC) AS place,
+                COALESCE(u.user_nickname, t.user_id::text) AS user_nick,
+                t.point_count
+            FROM totals AS t
+            JOIN users AS u ON u.user_id = t.user_id
+            ORDER BY place, t.user_id;
             """,
             game_id
         )

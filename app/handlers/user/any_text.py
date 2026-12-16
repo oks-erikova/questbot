@@ -21,9 +21,6 @@ from loguru import logger
 #ввод любого текста в чат
 @router.message(StateFilter(None),F.text & ~F.text.startswith("/"))
 async def any_text(message: Message, user: UserModel):
-    #временная заглушка
-    await message.answer("Вы прислали неправильный запрос, следуйте правилам игры")
-    return
     result = await game_logic_service.handle_text(user, message.text.strip())
     #проверим результат, если там надо показать окошко с кнопками, то показываем его    
     # с предложением сыграть в игру
