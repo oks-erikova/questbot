@@ -18,6 +18,7 @@ def admin_menu_kb():
     kb.button(text="⏹ Стоп игры", callback_data="admin:stop")
     kb.button(text="📣 Сообщение всем", callback_data="admin:broadcast")
     kb.button(text="✅ Подтверждения", callback_data="admin:pending")
+    kb.button(text="Результаты", callback_data="admin:show_results")
     kb.adjust(1)
     return kb.as_markup()
     
