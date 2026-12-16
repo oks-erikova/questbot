@@ -23,7 +23,7 @@ async def cb_admin_start(call: CallbackQuery, user: UserModel):
             for row in data
         )
 
-    await call.message.answer(text)
+    await call.message.answer(text, parse_mode=None)
 
 
 
