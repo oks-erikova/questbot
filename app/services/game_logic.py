@@ -416,19 +416,28 @@ class GameLogicService:
         results = await self.users_points_service.get_user_results(user.user_id, user.current_game_id)        
         mes = (
             f"❄️ <b>Твои новогодние игровые результаты:</b> ❄️\n\n"
-            f"🎁 Всего открыто: <b>{results.total_points}</b> "
-            f"{pluralize.pluralize(results.total_points, 'код', 'кода', 'кодов')}\n"
-            f"✨ Частично решено (игра ещё не сыграна до конца): <b>{results.activated_points}</b> "
-            f"{pluralize.pluralize(results.activated_points, 'код', 'кода', 'кодов')}\n"
-            f"✅ Полностью решено: <b>{results.solved_points}</b> "
-            f"{pluralize.pluralize(results.solved_points, 'код', 'кода', 'кодов')}\n"
-            f"💥 Провалено: <b>{results.failed_points}</b> "
-            f"{pluralize.pluralize(results.failed_points, 'код', 'кода', 'кодов')}\n"
-            f"⏳ Ожидает подтверждения: <b>{results.pending_points}</b> "
-            f"{pluralize.pluralize(results.pending_points, 'код', 'кода', 'кодов')}\n\n"
+            f"🎁 Всего найдено: <b>{results.total_points}</b> "
+            f"{pluralize.pluralize(results.total_points, 'код', 'кода', 'кодов')}</b>"           
             f"💫 Всего заработано: <b>{results.total_score}</b> "
             f"{pluralize.pluralize(results.total_score, 'балл', 'балла', 'баллов')}\n\n"
-            f"🎄 Ты — молодец! Продолжай спасать Снеговика! ☃️✨"
+            f"🎄 Ты — молодец! Продолжай спасать Снеговиков! ☃️✨"
             )
+
+        #mes = (
+        #    f"❄️ <b>Твои новогодние игровые результаты:</b> ❄️\n\n"
+        #    f"🎁 Всего открыто: <b>{results.total_points}</b> "
+        #    f"{pluralize.pluralize(results.total_points, 'код', 'кода', 'кодов')}\n"
+        #    f"✨ Частично решено (игра ещё не сыграна до конца): <b>{results.activated_points}</b> "
+        #    f"{pluralize.pluralize(results.activated_points, 'код', 'кода', 'кодов')}\n"
+        #    f"✅ Полностью решено: <b>{results.solved_points}</b> "
+        #    f"{pluralize.pluralize(results.solved_points, 'код', 'кода', 'кодов')}\n"
+        #    f"💥 Провалено: <b>{results.failed_points}</b> "
+        #    f"{pluralize.pluralize(results.failed_points, 'код', 'кода', 'кодов')}\n"
+        #    f"⏳ Ожидает подтверждения: <b>{results.pending_points}</b> "
+        #    f"{pluralize.pluralize(results.pending_points, 'код', 'кода', 'кодов')}\n\n"
+        #    f"💫 Всего заработано: <b>{results.total_score}</b> "
+        #    f"{pluralize.pluralize(results.total_score, 'балл', 'балла', 'баллов')}\n\n"
+        #    f"🎄 Ты — молодец! Продолжай спасать Снеговика! ☃️✨"
+        #    )
 
         return (mes)      
