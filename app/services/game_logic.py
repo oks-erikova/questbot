@@ -418,7 +418,7 @@ class GameLogicService:
             f"❄️ <b>Твои новогодние игровые результаты:</b> ❄️\n\n"
             f"🎁 Всего найдено: <b>{results.total_points}</b> "
             f"{pluralize.pluralize(results.total_points, 'код', 'кода', 'кодов')}\n"
-            f"💫 Всего заработано: <b>{results.total_score}\n "
+            f"💫 Всего заработано: <b>{results.total_score}</b> "
             f"{pluralize.pluralize(results.total_score, 'балл', 'балла', 'баллов')}\n\n"
             f"🎄 Ты — молодец! Продолжай спасать Снеговиков! ☃️✨"
             )
