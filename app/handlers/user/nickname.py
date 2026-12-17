@@ -19,7 +19,7 @@ submission_service = SubmissionService()
 @router.message(Command("changenickname"))
 async def cmd_change_nick(message: Message, user: UserModel):    
     #временная заглушка
-    await message.answer("Вы прислали неправильный запрос, следуйте правилам игры")
+    await message.answer("Упс, сообщение странного формата, я ожидаю только коды")
     return
     
     # добавляем саб

@@ -18,7 +18,7 @@ game_logic_service = GameLogicService()
 @router.message(Command("codeword"))
 async def cmd_codeword(message: Message, user: UserModel):
     #временная заглушка
-    await message.answer("Вы прислали неправильный запрос, следуйте правилам игры")
+    await message.answer("Упс, сообщение странного формата, я ожидаю только коды")
     return
     # проверим, что юзер во фри
     if user.user_state == S.USER_FREE:

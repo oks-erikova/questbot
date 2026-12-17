@@ -186,7 +186,7 @@ class GameLogicService:
             await self.users_service.add_fail_attempt(user_id, current_game_id)            
             return {"type": "error", 
                     "point_id": None,                     
-                    "text": "Такой точки не существует. Проверь и попробуй ещё раз.",
+                    "text": "Упс, не нашел такой код! Проверь и попробуй ещё раз.",
                     "max_attempts": None, 
                     "is_taken": None,
                     "wait_ttl": None,
@@ -206,7 +206,7 @@ class GameLogicService:
         if not user_point and is_available ==True:
             return {"type": "error", 
                     "point_id": point.point_id,
-                    "text": "Не получилось сохранить взятие, обратитесь к администратору.",
+                    "text": "Не получилось сохранить ответ, обратитесь к администратору.",
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
@@ -239,7 +239,7 @@ class GameLogicService:
         if user_point.is_taken and user_point.user_point_state == S.USER_POINT_SOLVED:            
             return {"type": "already_solved", 
                     "point_id": point.point_id,
-                    "text": "Вы уже брали эту точку",
+                    "text": "Ты уже присылал такой код!",
                     "max_attempts": None,
                     "is_taken": None,
                     "wait_ttl": None,
@@ -270,15 +270,15 @@ class GameLogicService:
             point_info_to_user = (f"Запомни дополнительную информацию, она тебе пригодится: {point.message_answer}")
         mes_to_user = None        
         if point.score_take > 0:
-            mes_to_user = (f"Взятие точки засчитано! Ты заработал {point.score_take} {word_score}\n"
+            mes_to_user = (f"Ура! Код засчитан! Ты заработал {point.score_take} {word_score}\n"
                         f"Теперь твой баланс {results.total_score} {word_total_score}\n"
                         f"{point_info_to_user}")
         elif point.score_take < 0:
-            mes_to_user = (f"Оооой, эта точка принесла минус {point.score_take} {word_score}\n"
+            mes_to_user = (f"Оооой, этот код забрал {point.score_take} {word_score}\n"
                         f"Теперь твой баланс {results.total_score} {word_total_score}\n"
                         f"{point_info_to_user}")
         else:
-            mes_to_user = (f"Взятие точки засчитано! Она не приносит баллы. \n"
+            mes_to_user = (f"Код засчитан! Он не приносит баллы. \n"
                         f"Твой баланс {results.total_score} {word_total_score}\n"
                         f"{point_info_to_user}")
         
@@ -317,7 +317,7 @@ class GameLogicService:
               
         return {"type": "error", 
                 "point_id": point.point_id,
-                "text": "Неизвестный тип точки, обратись к админу (handle_code_free)",
+                "text": "Неизвестный тип сообщения, обратись к админу (handle_code_free)",
                 "max_attempts": None, 
                 "is_taken": None,
                 "wait_ttl": None,
@@ -417,15 +417,15 @@ class GameLogicService:
         mes = (
             f"❄️ <b>Твои новогодние игровые результаты:</b> ❄️\n\n"
             f"🎁 Всего открыто: <b>{results.total_points}</b> "
-            f"{pluralize.pluralize(results.total_points, 'точка', 'точки', 'точек')}\n"
+            f"{pluralize.pluralize(results.total_points, 'код', 'кода', 'кодов')}\n"
             f"✨ Частично решено (игра ещё не сыграна до конца): <b>{results.activated_points}</b> "
-            f"{pluralize.pluralize(results.activated_points, 'точка', 'точки', 'точек')}\n"
+            f"{pluralize.pluralize(results.activated_points, 'код', 'кода', 'кодов')}\n"
             f"✅ Полностью решено: <b>{results.solved_points}</b> "
-            f"{pluralize.pluralize(results.solved_points, 'точка', 'точки', 'точек')}\n"
+            f"{pluralize.pluralize(results.solved_points, 'код', 'кода', 'кодов')}\n"
             f"💥 Провалено: <b>{results.failed_points}</b> "
-            f"{pluralize.pluralize(results.failed_points, 'точка', 'точки', 'точек')}\n"
+            f"{pluralize.pluralize(results.failed_points, 'код', 'кода', 'кодов')}\n"
             f"⏳ Ожидает подтверждения: <b>{results.pending_points}</b> "
-            f"{pluralize.pluralize(results.pending_points, 'точка', 'точки', 'точек')}\n\n"
+            f"{pluralize.pluralize(results.pending_points, 'код', 'кода', 'кодов')}\n\n"
             f"💫 Всего заработано: <b>{results.total_score}</b> "
             f"{pluralize.pluralize(results.total_score, 'балл', 'балла', 'баллов')}\n\n"
             f"🎄 Ты — молодец! Продолжай спасать Снеговика! ☃️✨"
