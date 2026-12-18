@@ -1,6 +1,6 @@
 from aiogram import Router
 from aiogram.filters import CommandStart
-from aiogram.types import Message
+from aiogram.types import Message, URLInputFile
 
 from app.services.game import GameService
 from app.services.users import UsersService
@@ -33,7 +33,8 @@ async def cmd_start(message: Message, user: UserModel):
             nickname=user.user_nickname
         )
         # отобразим текст и картинку
-        await message.answer_photo(WELCOME_IMAGE_URL) 
+        #await message.answer_photo(WELCOME_IMAGE_URL) 
+        await message.answer_photo(URLInputFile(WELCOME_IMAGE_URL, filename="welcome.jpg"))
         await message.answer(text or f"Привет, {user.user_nickname}!",
                               parse_mode="HTML")
         
@@ -45,7 +46,8 @@ async def cmd_start(message: Message, user: UserModel):
             nickname=user.user_nickname
         )
         # отобразим текст и картинку
-        await message.answer_photo(WELCOME_IMAGE_URL)
+        #await message.answer_photo(WELCOME_IMAGE_URL)
+        await message.answer_photo(URLInputFile(WELCOME_IMAGE_URL, filename="welcome.jpg"))
         await message.answer(text or f"С возвращением, {user.user_nickname}!", 
                               parse_mode="HTML")
     
